@@ -99,6 +99,11 @@ class _Reader:
         Parse s[start:end] into pieces: ("text", literal), ("meta", inner),
         ("raw", rtf_source).  Returns (pieces, extras) where extras are the
         verbatim sources of hidden ignorable groups.
+
+        At the top level, spaces at either end of the entry are trimmed when
+        they are plain source text (e.g. Eclipse's "{\\*\\cxs X} word") but
+        kept when written as escapes such as \\u32, which is how StenoLab
+        saves a translation that really starts or ends with a space.
         """
         pieces = []
         extras = []
@@ -107,14 +112,16 @@ class _Reader:
         i = start
         s = self.s
 
-        def add_text(t):
+        # Escaped characters are "esc" pieces until joined, so trimming can
+        # tell them from plain source text.
+        def add_text(t, kind="esc"):
             nonlocal pending_skip
             if pending_skip:
                 drop = min(pending_skip, len(t))
                 t = t[drop:]
                 pending_skip -= drop
             if t:
-                pieces.append(("text", t))
+                pieces.append((kind, t))
 
         while i < end:
             c = s[i]
@@ -209,7 +216,7 @@ class _Reader:
                     code = int(param)
                     if code < 0:
                         code += 65536
-                    pieces.append(("text", chr(code)))
+                    pieces.append(("esc", chr(code)))
                     pending_skip = uc_skip
                     # A fallback written as \'hh counts as one character.
                     while pending_skip and s.startswith("\\'", i):
@@ -222,9 +229,11 @@ class _Reader:
             j = i
             while j < end and s[j] not in "{}\\\r\n":
                 j += 1
-            add_text(s[i:j])
+            add_text(s[i:j], "text")
             i = j
 
+        if top_level:
+            _trim_source_spaces(pieces)
         return _join_surrogates(pieces), extras
 
     # -- entries -----------------------------------------------------------
@@ -263,16 +272,34 @@ class _Reader:
 
 
 _KNOWN_WORDS = {"cxds", "cxfc", "cxfl", "par", "line", "tab", "u", "uc"}
+# Control symbols the reader turns into other characters (\~ is a no-break
+# space, \_ a no-break hyphen, \- nothing, \'hh a byte).  A backslash before
+# one of these in a translation is written as a literal backslash, so the
+# shrug ¯\_(ツ)_/¯ keeps its backslash.
+_READ_SYMBOLS = "~_-'"
+
+
+def _trim_source_spaces(pieces):
+    """Drop plain spaces at both ends of an entry; escaped ones stay."""
+    for at, strip in ((0, str.lstrip), (-1, str.rstrip)):
+        while pieces and pieces[at][0] == "text":
+            kept = strip(pieces[at][1], " ")
+            if kept:
+                pieces[at] = ("text", kept)
+                break
+            pieces.pop(at)
 
 
 def _join_surrogates(pieces):
     """Merge text pieces so \\u surrogate pairs become single characters."""
     out = []
-    for p in pieces:
-        if p[0] == "text" and out and out[-1][0] == "text":
-            out[-1] = ("text", out[-1][1] + p[1])
+    for kind, val in pieces:
+        if kind == "esc":
+            kind = "text"
+        if kind == "text" and out and out[-1][0] == "text":
+            out[-1] = ("text", out[-1][1] + val)
         else:
-            out.append(p)
+            out.append((kind, val))
     fixed = []
     for kind, val in out:
         if kind == "text":
@@ -290,11 +317,6 @@ def _unescape_meta(raw: str) -> str:
 
 
 def _pieces_to_plover(pieces) -> str:
-    # Trim insignificant whitespace (e.g. Eclipse's "{\*\cxs X} word").
-    if pieces and pieces[0][0] == "text":
-        pieces[0] = ("text", pieces[0][1].lstrip(" "))
-    if pieces and pieces[-1][0] == "text":
-        pieces[-1] = ("text", pieces[-1][1].rstrip(" "))
     pieces = [p for p in pieces if p[1] != "" or p[0] == "meta"]
 
     # Collapse simple attach patterns into Plover's compact forms.
@@ -397,7 +419,7 @@ def _meta_to_rtf(meta: str) -> str:
         if core and "^" not in core and _SIMPLE_ATTACH_RE.fullmatch(core):
             return (
                 ("\\cxds " if meta[0] == "^" else "")
-                + _escape_rtf_text(core)
+                + _keep_edge_spaces(core, _escape_rtf_text)
                 + ("\\cxds " if meta[-1] == "^" else "")
             )
     escaped = meta.replace("\\", "\\\\").replace("{", "\\{").replace("}", "\\}")
@@ -423,8 +445,29 @@ def _find_close(t: str, start: int) -> int:
     return -1
 
 
+# A space escaped so readers keep it at the start or end of an entry; its
+# fallback is a space too, for readers that don't know \u.
+_KEPT_SPACE = "\\u32  "
+
+
+def _keep_edge_spaces(t: str, convert) -> str:
+    """convert(t), with spaces at either end escaped so readers keep them."""
+    core = t.strip(" ")
+    if core == t:
+        return convert(t)
+    lead = len(t) - len(t.lstrip(" "))
+    trail = len(t) - len(core) - lead if core else 0
+    return _KEPT_SPACE * lead + (convert(core) if core else "") + _KEPT_SPACE * trail
+
+
 def plover_to_rtf(translation: str) -> str:
     """Convert a Plover-syntax translation into an RTF/CRE entry body."""
+    # RTF readers trim spaces around an entry, so spaces that belong to the
+    # translation are escaped there.
+    return _keep_edge_spaces(translation, _plover_to_rtf)
+
+
+def _plover_to_rtf(translation: str) -> str:
     # Most translations are plain words: printable ASCII with nothing RTF
     # or Plover treats specially.  Those are written unchanged, which keeps
     # saving a large dictionary fast.
@@ -458,7 +501,7 @@ def plover_to_rtf(translation: str) -> str:
                 out.append(m.group(0))
                 i = m.end()
                 continue
-            if not nxt.isspace():
+            if not nxt.isspace() and nxt not in _READ_SYMBOLS:
                 # Raw RTF control symbol such as \" or \|.
                 flush()
                 out.append(t[i:i + 2])

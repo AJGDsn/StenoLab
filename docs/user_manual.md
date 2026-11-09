@@ -672,6 +672,8 @@ Dictionaries with an .rtf extension are read and written in RTF/CRE format. So t
 
 Anything else is preserved unchanged. Unrecognised formatting such as {\\i text} stays visible in the translation as raw RTF. Hidden per-entry data such as Digital CAT entry dates and comments is kept out of sight and written back on save. When you save over an existing .rtf, its header (CAT system name, stylesheet) is reused. Save As to a new .rtf writes a standard header. Equivalent Plover forms may be normalised: for example {^}ing is shown as {^ing}.
 
+RTF readers ignore spaces at the start or end of an entry, so StenoLab writes a translation's own leading or trailing spaces (as in "Jr.? ") as \\u32, which every RTF reader treats as a space. A backslash typed as text, as in ¯\\\_(ツ)\_/¯, is saved as a backslash and not as an RTF code.
+
 To convert a dictionary file without opening it, use Tools → Convert Dictionary → JSON to RTF... or RTF to JSON.... Choose the source file, then where to save the converted copy. The source is left untouched, its metadata (dates, brief flags, comments) is copied to the new file, and you are offered the chance to open the result. If the destination already exists it is backed up before being replaced. Save As can also convert an open dictionary: choose a .json name to save an RTF dictionary as Plover JSON, or the reverse.
 
 ## Metadata sidecar files

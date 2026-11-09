@@ -16,7 +16,7 @@ BODIES = [
     r"caf\u233?", r"caf\'e9", r"\{brace\}", r"{\*\cxplovermeta #Return}",
     r"{\*\cxplovermacro undo}", r" 'em", r"{\i italic}", r"x\'81y", r"\"{^}{-|}",
     r"{\cxconf [{\cxc\cxds", r"cat{\*\cxsvatdictentrydate\yr2006\mo5\da15}",
-    r"\u-10179?\u-8704?",
+    r"\u-10179?\u-8704?", r"Jr.?\u32  ", r"\u32  \u32  ", r"\u32  'em  ", r"  x\'20",
 ]
 
 
@@ -33,4 +33,22 @@ def test_js_reader_matches_python(tmp_path):
         ["node", os.path.join(HERE, "rtf_dump.js"), str(path)],
         capture_output=True, check=True, encoding="utf-8").stdout)
     assert len(python) == len(BODIES)
+    assert js == python
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="Node.js is not installed")
+def test_js_reader_matches_python_on_every_translation_shape(tmp_path):
+    from logic.rtf_dictionary import write_rtf_dictionary
+    from tests.logic.test_rtf_round_trip import load_pairs
+
+    entries = [{"steno": f"S{i}", "english": t} for i, (t, _) in enumerate(load_pairs())]
+    path = tmp_path / "shapes.rtf"
+    # UTF-8, as StenoLab saves it: non-ASCII inside a Plover meta stays as is.
+    path.write_text(write_rtf_dictionary(entries), encoding="utf-8", newline="")
+
+    _, triples = read_rtf_dictionary(path.read_text(encoding="utf-8"))
+    python = [[steno, english] for steno, english, _extra in triples]
+    js = json.loads(subprocess.run(
+        ["node", os.path.join(HERE, "rtf_dump.js"), str(path)],
+        capture_output=True, check=True, encoding="utf-8").stdout)
     assert js == python

@@ -46,10 +46,26 @@ def test_rtf_translation_converts_to_plover(rtf, plover):
     "plover",
     ["hello", "{^ing}", "{un^}", "{^-^}", "{.}", "{-|}", "{&a}", "{^\n^}",
      "café \U0001F600", "\\{x\\}", "{#Return}", "=undo", "{\\i italic}",
-     "a{^}b", "{>}word"],
+     "a{^}b", "{>}word", "Jr.? ", " 'em", "{^\n\n^}Q   (BY #01): ", " ", "  two  ",
+     "{^ing }", "{^ ^}", "{ ^}"],
 )
 def test_plover_round_trips_through_rtf(plover):
     assert _translations("{\\*\\cxs TEFT}" + plover_to_rtf(plover)) == [("TEFT", plover)]
+
+
+@pytest.mark.parametrize("symbol", ["_", "~", "-", "'"])
+def test_a_backslash_before_an_rtf_symbol_stays_a_backslash(symbol):
+    # \_ and the like are RTF codes for other characters; a translation's
+    # own backslash comes back as Plover's escaped backslash instead.
+    plover = "¯\\" + symbol + "(x)"
+    assert _translations("{\\*\\cxs TEFT}" + plover_to_rtf(plover)) == [
+        ("TEFT", "¯\\\\" + symbol + "(x)")]
+
+
+def test_edge_spaces_survive_a_whole_file_round_trip():
+    entries = [{"steno": "SKWR*R", "english": "Jr.? "}, {"steno": "SPAEUS", "english": " "}]
+    _, read = read_rtf_dictionary(write_rtf_dictionary(entries))
+    assert [(steno, english) for steno, english, _ in read] == [("SKWR*R", "Jr.? "), ("SPAEUS", " ")]
 
 
 def test_entry_extras_are_hidden_and_preserved():

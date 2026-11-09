@@ -39,14 +39,30 @@
     return raw.replace(/\\\{/g, "{").replace(/\\\}/g, "}").replace(/\\\\/g, "\\");
   }
 
+  // Drop plain spaces at both ends of an entry; escaped ones (such as \u32,
+  // which StenoLab writes for a translation's own spaces) stay.
+  function trimSourceSpaces(pieces) {
+    while (pieces.length && pieces[0][0] === "text") {
+      const kept = pieces[0][1].replace(/^ +/, "");
+      if (kept) { pieces[0] = ["text", kept]; break; }
+      pieces.shift();
+    }
+    while (pieces.length && pieces[pieces.length - 1][0] === "text") {
+      const kept = pieces[pieces.length - 1][1].replace(/ +$/, "");
+      if (kept) { pieces[pieces.length - 1] = ["text", kept]; break; }
+      pieces.pop();
+    }
+  }
+
   // Merge adjacent text pieces so \u surrogate pairs become one character;
   // lone surrogates become U+FFFD, as Python's "replace" decoding does.
   function joinSurrogates(pieces) {
     const out = [];
-    for (const p of pieces) {
+    for (let [kind, val] of pieces) {
+      if (kind === "esc") kind = "text";
       const last = out[out.length - 1];
-      if (p[0] === "text" && last && last[0] === "text") out[out.length - 1] = ["text", last[1] + p[1]];
-      else out.push(p);
+      if (kind === "text" && last && last[0] === "text") out[out.length - 1] = ["text", last[1] + val];
+      else out.push([kind, val]);
     }
     return out.map(([kind, val]) => kind === "text"
       ? [kind, val.replace(/[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff])[\udc00-\udfff]/g, "�")]
@@ -92,7 +108,7 @@
       return pieces.map((p) => (p[0] === "text" || p[0] === "raw" ? p[1] : "")).join("");
     }
 
-    parseSpan(start, end) {
+    parseSpan(start, end, topLevel = false) {
       const s = this.s;
       const pieces = [];
       const extras = [];
@@ -100,13 +116,15 @@
       let pendingSkip = 0;
       let i = start;
 
-      const addText = (t) => {
+      // Escaped characters are "esc" pieces until joined, so trimming can
+      // tell them from plain source text.
+      const addText = (t, kind = "esc") => {
         if (pendingSkip) {
           const drop = Math.min(pendingSkip, t.length);
           t = t.slice(drop);
           pendingSkip -= drop;
         }
-        if (t) pieces.push(["text", t]);
+        if (t) pieces.push([kind, t]);
       };
       // Index just past a group's opening control word (and its space).
       const bodyAfter = (word, from) => {
@@ -174,7 +192,7 @@
           else if (word === "u" && param !== undefined) {
             let code = parseInt(param, 10);
             if (code < 0) code += 65536;
-            pieces.push(["text", String.fromCharCode(code)]);
+            pieces.push(["esc", String.fromCharCode(code)]);
             pendingSkip = ucSkip;
             while (pendingSkip && s.startsWith("\\'", i)) { i += 4; pendingSkip -= 1; }
           } else pieces.push(["raw", m[0]]);
@@ -182,9 +200,10 @@
         }
         let j = i;
         while (j < end && !"{}\\\r\n".includes(s[j])) j += 1;
-        addText(s.slice(i, j));
+        addText(s.slice(i, j), "text");
         i = j;
       }
+      if (topLevel) trimSourceSpaces(pieces);
       return [joinSurrogates(pieces), extras];
     }
 
@@ -211,7 +230,7 @@
         const stenoEnd = s.indexOf("}", st) + 1;
         const steno = s.slice(st + "{\\*\\cxs ".length, stenoEnd - 1).trim();
         const bodyEnd = k + 1 < starts.length ? starts[k + 1] : docEnd;
-        const [pieces] = this.parseSpan(stenoEnd, bodyEnd);
+        const [pieces] = this.parseSpan(stenoEnd, bodyEnd, true);
         entries.push([steno, piecesToPlover(pieces)]);
       }
       return entries;
@@ -219,9 +238,6 @@
   }
 
   function piecesToPlover(pieces) {
-    if (pieces.length && pieces[0][0] === "text") pieces[0] = ["text", pieces[0][1].replace(/^ +/, "")];
-    const last = pieces.length - 1;
-    if (pieces.length && pieces[last][0] === "text") pieces[last] = ["text", pieces[last][1].replace(/ +$/, "")];
     pieces = pieces.filter((p) => p[1] !== "" || p[0] === "meta");
 
     if (pieces.length === 2 || pieces.length === 3) {
