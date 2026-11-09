@@ -240,7 +240,7 @@
     state.visible = visible;
     const total = dict.rows.length;
     $("count").textContent = visible.length === total
-      ? `${total.toLocaleString()} entries`
+      ? `${total.toLocaleString()} ${total === 1 ? "entry" : "entries"}`
       : `${visible.length.toLocaleString()} of ${total.toLocaleString()}`;
     for (const head of document.querySelectorAll(".list-head .col")) {
       if (Number(head.dataset.sort) === state.sort.col) head.dataset.dir = state.sort.dir;
@@ -413,7 +413,12 @@
   // ---------------------------------------------------------------------
   // Opening files
   // ---------------------------------------------------------------------
+  let storedLoaded = Promise.resolve();
+
   async function openFiles(files) {
+    // A file opened while stored dictionaries are still loading must not
+    // be overwritten when they arrive.
+    await storedLoaded;
     const failures = [];
     let lastId = null;
     for (const file of files) {
@@ -513,7 +518,7 @@
       navigator.serviceWorker.register("sw.js").catch(() => {});
     }
 
-    loadStoredDicts().then((dicts) => {
+    storedLoaded = loadStoredDicts().then((dicts) => {
       state.dicts = dicts;
       activate(prefs.get("active", dicts[0] ? dicts[0].id : null));
     });

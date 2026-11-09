@@ -1,0 +1,298 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Viewer tests</title>
+<!--
+  Drives the real iPad viewer (web/index.html) in an iframe, as a person
+  would: opening files, typing searches, tapping headers, tabs and dialogs.
+  Serve the repository root over http and open this page, or let
+  tests/web/test_viewer_browser.py run it in headless Edge or Chrome.
+  Results go in #results as JSON, which gets data-done when finished, and
+  are posted to /results.
+-->
+<style>
+  body { font: 14px system-ui, sans-serif; margin: 16px; }
+  iframe { width: 820px; height: 900px; border: 1px solid #999; }
+  .pass { color: #176b2c; } .fail { color: #b00020; }
+</style>
+</head>
+<body>
+<pre id="results"></pre>
+<ol id="log"></ol>
+<iframe id="viewer" title="Viewer under test"></iframe>
+<script>
+"use strict";
+const results = [];
+let w, d;                                   // the viewer's window and document
+const answers = { confirm: [] };            // queued replies to confirm()
+const alerts = [];
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+async function waitFor(what, test, ms = 4000) {
+  const end = Date.now() + ms;
+  for (;;) {
+    let value;
+    try { value = test(); } catch (e) { value = false; }
+    if (value) return value;
+    if (Date.now() > end) throw new Error(`Timed out waiting for ${what}`);
+    await sleep(20);
+  }
+}
+function check(cond, message) { if (!cond) throw new Error(message); }
+function equal(got, want, what) {
+  const g = JSON.stringify(got), x = JSON.stringify(want);
+  if (g !== x) throw new Error(`${what}: got ${g}, want ${x}`);
+}
+
+async function loadViewer() {
+  const frame = document.getElementById("viewer");
+  const loaded = new Promise((r) => { frame.onload = r; });
+  frame.src = `/web/index.html?run=${Date.now()}`;
+  await loaded;
+  w = frame.contentWindow;
+  d = frame.contentDocument;
+  w.confirm = () => {
+    check(answers.confirm.length, "confirm() was not expected");
+    return answers.confirm.shift();
+  };
+  w.alert = (message) => alerts.push(message);
+  // Stored dictionaries load asynchronously; the view settles once they have.
+  await waitFor("the viewer to start", () => !d.getElementById("empty-view").hidden
+    || !d.getElementById("dict-view").hidden || !d.getElementById("compare-view").hidden);
+  await sleep(50);
+}
+
+const $ = (id) => d.getElementById(id);
+const tabs = () => [...$("tabs").children].map((b) => b.textContent);
+const activeTab = () => [...$("tabs").children].find((b) => b.getAttribute("aria-selected") === "true")?.textContent;
+const count = () => $("count").textContent;
+// Visible rows, top to bottom, as [steno, translation].
+const rows = () => [...d.querySelectorAll("#list-inner .row")]
+  .filter((r) => !r.hidden)
+  .sort((a, b) => parseFloat(a.style.top) - parseFloat(b.style.top))
+  .map((r) => [r.children[0].textContent, r.children[1].textContent]);
+
+async function openFile(name, text) {
+  const before = alerts.length;
+  const view = () => JSON.stringify([tabs(), activeTab(), count(), rows()]);
+  const shown = view();
+  const dt = new w.DataTransfer();
+  dt.items.add(new w.File([text], name));
+  const input = $("file-input");
+  input.files = dt.files;
+  input.dispatchEvent(new w.Event("change"));
+  // Done when the view changes or an error has been shown.
+  await waitFor(`${name} to open`, () => alerts.length > before || view() !== shown);
+  await sleep(30);
+}
+function clickTab(label) {
+  const b = [...$("tabs").children].find((t) => t.textContent === label);
+  check(b, `no tab called ${label}`);
+  b.click();
+}
+async function search(id, value, method) {
+  if (method) {
+    const methodId = id === "text-q" ? "text-method" : "steno-method";
+    $(methodId).value = method;
+    $(methodId).dispatchEvent(new w.Event("change"));
+  }
+  $(id).value = value;
+  $(id).dispatchEvent(new w.Event("input"));
+  await sleep(200);                          // the search waits 120 ms for typing to pause
+}
+
+const ALPHA = '{"KAT": "cat", "KAT": "kat", "TKOG": "dog", "-G": "{^ing}", "PWEUG": "big", "TPHUL": null}';
+const BETA = "{\\rtf1\\ansi\\cxdict{\\*\\cxsystem Test}\r\n"
+  + "{\\*\\cxs KAT}cat\r\n"
+  + "{\\*\\cxs -G}\\cxds ing\r\n"
+  + "{\\*\\cxs SKWR*R}Jr.?\\u32  \r\n"
+  + "{\\*\\cxs TKOG}dog{\\*\\cxcomment hidden}\r\n}\r\n";
+
+const TESTS = [
+  ["starts empty", async () => {
+    check(!$("empty-view").hidden, "the empty view is hidden");
+    equal(tabs(), [], "tabs");
+  }],
+
+  ["opens a JSON dictionary, keeping duplicate outlines", async () => {
+    await openFile("alpha.json", ALPHA);
+    equal(tabs(), ["alpha", "Compare"], "tabs");
+    equal(activeTab(), "alpha", "active tab");
+    equal(count(), "6 entries", "count");
+    equal(rows(), [["TPHUL", ""], ["PWEUG", "big"], ["KAT", "cat"], ["TKOG", "dog"],
+                   ["KAT", "kat"], ["-G", "{^ing}"]], "rows sorted by translation");
+  }],
+
+  ["searches translations and steno", async () => {
+    await search("text-q", "d", "Begins With");
+    equal(count(), "1 of 6", "begins with d");
+    await search("text-q", "a", "Contains");
+    equal(rows().map((r) => r[1]), ["cat", "kat"], "contains a");
+    await search("text-q", "g", "Ends With");
+    equal(rows().map((r) => r[1]), ["big", "dog"], "ends with g");
+    await search("text-q", "");
+    await search("steno-q", "k", "Contains");
+    equal(rows().map((r) => r[0]), ["KAT", "TKOG", "KAT"], "steno contains K");
+    await search("steno-q", "");
+    equal(count(), "6 entries", "cleared");
+  }],
+
+  ["sorts by tapping the column headers", async () => {
+    const head = (col) => d.querySelector(`.list-head .col[data-sort="${col}"]`);
+    head(1).click();
+    equal(rows()[0], ["-G", "{^ing}"], "translation Z-A first row");
+    equal(head(1).dataset.dir, "desc", "header arrow");
+    head(0).click();
+    equal(rows().map((r) => r[0]), ["-G", "KAT", "KAT", "PWEUG", "TKOG", "TPHUL"], "steno A-Z");
+    head(0).click();
+    equal(rows().map((r) => r[0]), ["TPHUL", "TKOG", "PWEUG", "KAT", "KAT", "-G"], "steno Z-A");
+    head(1).click();
+    equal(rows()[0], ["TPHUL", ""], "back to translation A-Z");
+  }],
+
+  ["opens an RTF dictionary, keeping a translation's own spaces", async () => {
+    await openFile("beta.rtf", BETA);
+    equal(tabs(), ["alpha", "beta", "Compare"], "tabs");
+    equal(count(), "4 entries", "count");
+    equal(rows(), [["KAT", "cat"], ["TKOG", "dog"], ["SKWR*R", "Jr.? "], ["-G", "{^ing}"]], "rows");
+  }],
+
+  ["shows one entry in the detail sheet and compares it", async () => {
+    d.querySelector("#list-inner .row:not([hidden])").click();
+    check($("detail").open, "the detail sheet did not open");
+    equal($("detail-steno").textContent, "KAT", "detail steno");
+    equal($("detail-english").textContent, "cat", "detail translation");
+    $("detail-compare").click();
+    equal(activeTab(), "Compare", "active tab");
+    equal($("compare-q").value, "cat", "compare query");
+    const groups = [...d.querySelectorAll(".compare-group")].map((g) =>
+      [g.querySelector("h3").textContent, [...g.querySelectorAll(".hit")].map((h) => h.children[0].textContent)]);
+    equal(groups, [["alpha", ["KAT"]], ["beta", ["KAT"]]], "compare results");
+  }],
+
+  ["compares by prefix when nothing matches exactly, in a fixed order", async () => {
+    await openFile("gamma.json", '{"SKAT": "cat", "KAT": "cat", "AKAT": "cat", "KA": "ca"}');
+    clickTab("Compare");
+    $("compare-q").value = "cat";
+    $("compare-q").dispatchEvent(new w.Event("input"));
+    await sleep(250);
+    const gamma = [...d.querySelectorAll(".compare-group")].find((g) => g.querySelector("h3").textContent === "gamma");
+    equal([...gamma.querySelectorAll(".hit")].map((h) => h.children[0].textContent), ["AKAT", "KAT", "SKAT"],
+          "duplicate matches ordered by steno");
+    $("compare-q").value = "do";
+    $("compare-q").dispatchEvent(new w.Event("input"));
+    await sleep(250);
+    const alpha = [...d.querySelectorAll(".compare-group")][0];
+    equal(alpha.querySelector(".note")?.textContent, "No exact match; entries beginning with it:", "prefix note");
+    equal(gamma.isConnected, false, "results were redrawn");
+    const gammaNow = [...d.querySelectorAll(".compare-group")].find((g) => g.querySelector("h3").textContent === "gamma");
+    equal(gammaNow.querySelector(".none")?.textContent, "No match", "no match in gamma");
+  }],
+
+  ["asks before replacing a stored file of the same name", async () => {
+    answers.confirm.push(true);
+    await openFile("alpha.json", '{"KAT": "cat"}');
+    equal(tabs(), ["alpha", "beta", "gamma", "Compare"], "replaced in place");
+    equal(count(), "1 entry", "new contents");
+    answers.confirm.push(false);
+    await openFile("alpha.json", '{"TKOG": "dog", "KAT": "cat"}');
+    equal(tabs(), ["alpha", "beta", "gamma", "alpha (2)", "Compare"], "kept both");
+    equal(activeTab(), "alpha (2)", "active tab");
+    equal(count(), "2 entries", "second copy");
+    equal(answers.confirm.length, 0, "confirm() was asked each time");
+  }],
+
+  ["reports a file that is not a dictionary", async () => {
+    const before = alerts.length;
+    await openFile("notes.json", "not a dictionary");
+    equal(alerts.length, before + 1, "alerts");
+    check(alerts[alerts.length - 1].startsWith("Could not open:"), alerts[alerts.length - 1]);
+    equal(tabs(), ["alpha", "beta", "gamma", "alpha (2)", "Compare"], "no tab added");
+  }],
+
+  ["removes a dictionary, and Escape on the next prompt removes nothing", async () => {
+    clickTab("alpha (2)");
+    d.querySelector("#dict-info button").click();
+    check($("remove-confirm").open, "the Remove prompt did not open");
+    d.querySelector('#remove-confirm button[value="remove"]').click();
+    await waitFor("alpha (2) to go", () => !tabs().includes("alpha (2)"));
+    equal(tabs(), ["alpha", "beta", "gamma", "Compare"], "after Remove");
+
+    clickTab("gamma");
+    d.querySelector("#dict-info button").click();
+    check($("remove-confirm").open, "the second Remove prompt did not open");
+    // Escape closes a dialog without setting its returnValue.
+    $("remove-confirm").close();
+    await sleep(100);
+    equal(tabs(), ["alpha", "beta", "gamma", "Compare"], "after Escape");
+
+    d.querySelector("#dict-info button").click();
+    d.querySelector('#remove-confirm button[value="cancel"]').click();
+    await sleep(100);
+    equal(tabs(), ["alpha", "beta", "gamma", "Compare"], "after Cancel");
+  }],
+
+  ["keeps dictionaries, the open tab and searches for next time", async () => {
+    clickTab("beta");
+    await search("text-q", "d", "Contains");
+    await loadViewer();
+    await waitFor("stored dictionaries", () => tabs().length);
+    equal(tabs(), ["alpha", "beta", "gamma", "Compare"], "tabs after reload");
+    equal(activeTab(), "beta", "active tab after reload");
+    equal($("text-q").value, "d", "search after reload");
+    equal(rows(), [["TKOG", "dog"]], "filtered rows after reload");
+    await search("text-q", "");
+  }],
+
+  ["keeps a file opened before stored dictionaries have loaded", async () => {
+    const frame = document.getElementById("viewer");
+    const loaded = new Promise((r) => { frame.onload = r; });
+    frame.src = `/web/index.html?run=${Date.now()}`;
+    await loaded;
+    w = frame.contentWindow;
+    d = frame.contentDocument;
+    w.alert = (message) => alerts.push(message);
+    const dt = new w.DataTransfer();
+    dt.items.add(new w.File(['{"TKEL": "delta"}'], "delta.json"));
+    $("file-input").files = dt.files;
+    $("file-input").dispatchEvent(new w.Event("change"));
+    await waitFor("delta to open", () => tabs().includes("delta"));
+    equal(tabs(), ["alpha", "beta", "gamma", "delta", "Compare"], "tabs");
+  }],
+];
+
+async function clearStorage() {
+  try { localStorage.clear(); } catch (e) { /* not essential */ }
+  await new Promise((resolve) => {
+    const req = indexedDB.deleteDatabase("stenolab-viewer");
+    req.onsuccess = req.onerror = req.onblocked = () => resolve();
+  });
+}
+
+(async () => {
+  await clearStorage();
+  await loadViewer();
+  for (const [name, run] of TESTS) {
+    const item = document.createElement("li");
+    try {
+      await run();
+      results.push({ name, ok: true });
+      item.className = "pass";
+      item.textContent = `PASS ${name}`;
+    } catch (e) {
+      results.push({ name, ok: false, error: String(e && e.message || e) });
+      item.className = "fail";
+      item.textContent = `FAIL ${name}: ${e && e.message || e}`;
+    }
+    document.getElementById("log").append(item);
+  }
+  const out = document.getElementById("results");
+  out.textContent = JSON.stringify(results);
+  out.dataset.done = "true";
+  // test_viewer_browser.py's server collects them; a plain server just refuses.
+  fetch("/results", { method: "POST", body: out.textContent }).catch(() => {});
+})();
+</script>
+</body>
+</html>
