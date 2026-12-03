@@ -39,6 +39,14 @@ def _candidate_documents_dirs() -> list[str]:
 
 def documents_app_root() -> str:
     """Return the preferred user-visible, sync-friendly StenoLab data folder."""
+    # A data folder that already exists wins, so existing comments are found
+    # wherever the folder was put. ~/Projects is where it lives on a machine
+    # with no OneDrive.
+    projects = os.path.join(os.path.expanduser("~"), "Projects")
+    for docs in _candidate_documents_dirs() + [projects]:
+        if os.path.isdir(os.path.join(docs, APP_FOLDER_NAME)):
+            return os.path.join(docs, APP_FOLDER_NAME)
+
     for docs in _candidate_documents_dirs():
         if os.path.isdir(docs):
             return os.path.join(docs, APP_FOLDER_NAME)

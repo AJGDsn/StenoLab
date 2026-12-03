@@ -1,4 +1,5 @@
 import json
+import os
 
 from logic.review_export import REVIEW_FORMAT, build_review, write_review
 
@@ -8,7 +9,7 @@ def test_review_carries_steno_translation_and_only_non_empty_comments(tmp_path):
                {"steno": "KAT", "english": "kat"}, {"steno": "TPHUL", "english": None}]
     metadata = {"KAT": {"comments": "shared note", "brief": True}, "TKOG": {"comments": ""}}
 
-    review = build_review(entries, metadata, name="Ian", source=r"C:\dicts\Ian.rtf",
+    review = build_review(entries, metadata, name="Ian", source=os.path.join("dicts", "Ian.rtf"),
                           description="Conflicts")
     path = tmp_path / "Ian - review.json"
     write_review(str(path), review)
