@@ -10,6 +10,8 @@ from .storage_paths import (
     LEGACY_APP_ROOT,
     METADATA_ROOT,
     LEGACY_METADATA_ROOT,
+    dictionary_identity,
+    dictionary_identity_as_given,
 )
 
 
@@ -22,26 +24,39 @@ def _ensure_dirs() -> None:
 # Helpers
 # ------------------------------------------------------------
 
+def _hashed_name(dictionary_path: str, identity: str) -> str:
+    base = os.path.basename(dictionary_path)
+    name, _ = os.path.splitext(base)
+    digest = hashlib.sha1(identity.encode("utf-8")).hexdigest()[:12]
+    return f"{name}__{digest}.json"
+
+
 def _metadata_file_for(dictionary_path: str) -> str:
     """Return the metadata JSON path for a given dictionary.
 
-    Filename includes a stable hash of the absolute dictionary path to avoid
-    collisions when different folders contain dictionaries with the same name.
+    Filename includes a stable hash of the dictionary's path, with links
+    followed, to avoid collisions when different folders contain dictionaries
+    with the same name.
     """
-    base = os.path.basename(dictionary_path)
-    name, _ = os.path.splitext(base)
-    norm = os.path.normcase(os.path.abspath(dictionary_path))
-    digest = hashlib.sha1(norm.encode("utf-8")).hexdigest()[:12]
-    return os.path.join(METADATA_ROOT, f"{name}__{digest}.json")
+    return os.path.join(
+        METADATA_ROOT, _hashed_name(dictionary_path, dictionary_identity(dictionary_path))
+    )
+
+
+def _as_given_metadata_file_for(dictionary_path: str) -> str:
+    """Return the metadata path used before links in the path were followed."""
+    return os.path.join(
+        METADATA_ROOT,
+        _hashed_name(dictionary_path, dictionary_identity_as_given(dictionary_path)),
+    )
 
 
 def _legacy_hashed_metadata_file_for(dictionary_path: str) -> str:
     """Return hashed metadata path from the old AppData location."""
-    base = os.path.basename(dictionary_path)
-    name, _ = os.path.splitext(base)
-    norm = os.path.normcase(os.path.abspath(dictionary_path))
-    digest = hashlib.sha1(norm.encode("utf-8")).hexdigest()[:12]
-    return os.path.join(LEGACY_METADATA_ROOT, f"{name}__{digest}.json")
+    return os.path.join(
+        LEGACY_METADATA_ROOT,
+        _hashed_name(dictionary_path, dictionary_identity_as_given(dictionary_path)),
+    )
 
 
 def _legacy_metadata_file_for(dictionary_path: str) -> str:
@@ -62,10 +77,37 @@ def _metadata_files_for_all_locations(dictionary_path: str) -> tuple[str, ...]:
     """Return new and legacy metadata candidates for this dictionary."""
     return (
         _metadata_file_for(dictionary_path),
+        _as_given_metadata_file_for(dictionary_path),
         _legacy_metadata_file_for(dictionary_path),
         _legacy_hashed_metadata_file_for(dictionary_path),
         _legacy_appdata_metadata_file_for(dictionary_path),
     )
+
+
+def _delivered_name(metadata_file: str) -> str:
+    return os.path.splitext(metadata_file)[0] + ".delivered.json"
+
+
+def _adopt_as_given_files(dictionary_path: str) -> None:
+    """
+    Rename metadata stored under the path as it was typed to the name that
+    follows links, so the dictionary keeps its notes whichever route opens it.
+
+    The copy of the last delivery moves first: without it the next delivery
+    would be merged against nothing and every edited comment would clash.
+    Nothing is touched when the dictionary already has metadata under its
+    own name.
+    """
+    current = _metadata_file_for(dictionary_path)
+    older = _as_given_metadata_file_for(dictionary_path)
+    if older == current or os.path.exists(current) or not os.path.exists(older):
+        return
+    try:
+        if os.path.exists(_delivered_name(older)) and not os.path.exists(_delivered_name(current)):
+            os.replace(_delivered_name(older), _delivered_name(current))
+        os.replace(older, current)
+    except OSError:
+        pass  # load_metadata still finds the older file where it is
 
 
 # ------------------------------------------------------------
@@ -78,6 +120,7 @@ def load_metadata(dictionary_path: str) -> dict:
     Returns a dict mapping steno -> metadata dict.
     Returns {} if no metadata file exists yet.
     """
+    _adopt_as_given_files(dictionary_path)
     candidates = _metadata_files_for_all_locations(dictionary_path)
     path = next((p for p in candidates if os.path.exists(p)), None)
     if path is None:
@@ -125,7 +168,7 @@ DELIVERED_COMMENT_MARK = "[Delivered]"
 
 def _delivered_file_for(dictionary_path: str) -> str:
     """StenoLab's copy of the delivery it last imported for a dictionary."""
-    return os.path.splitext(_metadata_file_for(dictionary_path))[0] + ".delivered.json"
+    return _delivered_name(_metadata_file_for(dictionary_path))
 
 
 def _file_stamp(path: str) -> list:
@@ -188,6 +231,7 @@ def import_sidecar_metadata(dictionary_path: str) -> int | None:
     sidecar = sidecar_path_for(dictionary_path)
     if not os.path.isfile(sidecar):
         return None
+    _adopt_as_given_files(dictionary_path)
     stamp = _file_stamp(sidecar)
     previous = _read_json_object(_delivered_file_for(dictionary_path))
     if previous is not None and previous.get("stamp") == stamp:

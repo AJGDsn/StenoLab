@@ -55,6 +55,20 @@ def documents_app_root() -> str:
     return os.path.join(os.path.expanduser("~"), "Documents", APP_FOLDER_NAME)
 
 
+def dictionary_identity(path: str) -> str:
+    """
+    The one spelling of a dictionary's path that names its notes, backups
+    and tab.  Links are followed, so a file reached by two routes (on a Mac,
+    ~/Dropbox and ~/Library/CloudStorage/Dropbox) is one dictionary.
+    """
+    return os.path.normcase(os.path.realpath(path))
+
+
+def dictionary_identity_as_given(path: str) -> str:
+    """The spelling used before links were followed; kept to find older files."""
+    return os.path.normcase(os.path.abspath(path))
+
+
 APP_ROOT = documents_app_root()
 LEGACY_APP_ROOT = _appdata_root()
 

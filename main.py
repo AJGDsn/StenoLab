@@ -24,6 +24,7 @@ from logic.metadata_store import (
     save_metadata,
 )
 from logic.settings_store import load_settings, save_settings
+from logic.storage_paths import dictionary_identity
 from logic.frequency_importer import (
     DEFAULT_UK_FREQUENCY_URL,
     download_frequency_text,
@@ -694,8 +695,12 @@ class StenoApp(tk.Tk):
         self._open_dictionary_path(path)
 
     def _tab_key_for_path(self, path):
-        """Stable key for tab bookkeeping; display names remain user-friendly."""
-        return os.path.normcase(os.path.abspath(path))
+        """Stable key for tab bookkeeping; display names remain user-friendly.
+
+        Links are followed, so a file opened by a second route goes to the
+        tab it already has instead of opening twice.
+        """
+        return dictionary_identity(path)
 
     def _open_dictionary_path(self, path):
         """Load a dictionary from path and add it as a tab. Safe to call on startup."""
@@ -1026,7 +1031,7 @@ class StenoApp(tk.Tk):
             self._restoring_tabs = False
 
         if active_path:
-            tab = self.tabs.get(os.path.normcase(os.path.abspath(active_path)))
+            tab = self.tabs.get(self._tab_key_for_path(active_path))
             if tab is not None:
                 try:
                     self.notebook.select(tab)

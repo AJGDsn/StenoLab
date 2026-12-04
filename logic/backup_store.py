@@ -40,7 +40,12 @@ from datetime import datetime
 
 from .file_io import atomic_write_bytes
 from .metadata_store import _metadata_file_for, _metadata_files_for_all_locations
-from .storage_paths import BACKUP_ROOT, LEGACY_BACKUP_ROOT
+from .storage_paths import (
+    BACKUP_ROOT,
+    LEGACY_BACKUP_ROOT,
+    dictionary_identity,
+    dictionary_identity_as_given,
+)
 
 # Separate retention limits for each backup kind.
 MAX_OPEN_BACKUPS = 3   # open-time snapshots  (one anchor per recent session)
@@ -63,14 +68,19 @@ def _safe_basename(path: str) -> str:
 
 
 def _dict_identity(path: str) -> str:
-    """Stable identity token for a dictionary path."""
-    norm = os.path.normcase(os.path.abspath(path))
-    return hashlib.sha1(norm.encode("utf-8")).hexdigest()[:12]
+    """Stable identity token for a dictionary path, with links followed."""
+    return hashlib.sha1(dictionary_identity(path).encode("utf-8")).hexdigest()[:12]
 
 
 def _prefix_for(path: str) -> str:
     """Filename prefix used for all backups for this dictionary path."""
     return f"{_safe_basename(path)}__{_dict_identity(path)}"
+
+
+def _as_given_prefix_for(path: str) -> str:
+    """Prefix used before links in the path were followed."""
+    digest = hashlib.sha1(dictionary_identity_as_given(path).encode("utf-8")).hexdigest()[:12]
+    return f"{_safe_basename(path)}__{digest}"
 
 
 def _legacy_prefix_for(path: str) -> str:
@@ -235,18 +245,20 @@ def _prune_old_backups(dict_path: str) -> None:
     pruning failed.
     """
     try:
-        prefix    = _prefix_for(dict_path)
+        # Backups made under the path as it was typed belong to the same
+        # dictionary, so they share its pools.
+        prefixes  = {_prefix_for(dict_path), _as_given_prefix_for(dict_path)}
         open_pool = []
         save_pool = []
 
         for fn in os.listdir(BACKUP_ROOT):
             parsed_prefix, ts_part, kind = _parse_backup_filename(fn)
-            if parsed_prefix != prefix or not ts_part:
+            if parsed_prefix not in prefixes or not ts_part:
                 continue
             if kind == "open":
-                open_pool.append((fn, ts_part))
+                open_pool.append((fn, ts_part, parsed_prefix))
             elif kind == "save":
-                save_pool.append((fn, ts_part))
+                save_pool.append((fn, ts_part, parsed_prefix))
             # legacy backups are intentionally skipped -- not pruned
 
         for pool, limit, pool_kind in (
@@ -258,7 +270,7 @@ def _prune_old_backups(dict_path: str) -> None:
             # Sort oldest first -- ISO timestamp format sorts lexicographically
             pool.sort(key=lambda item: item[1])
             excess = len(pool) - limit
-            for fn, ts_part in pool[:excess]:
+            for fn, ts_part, prefix in pool[:excess]:
                 full = os.path.join(BACKUP_ROOT, fn)
                 try:
                     os.remove(full)
@@ -287,7 +299,11 @@ def list_backups(dict_path: str) -> list[dict]:
         metadata_path: str|None  -- full path to the metadata backup, or None
         mtime:         float     -- file modification time
     """
-    prefixes = {_prefix_for(dict_path), _legacy_prefix_for(dict_path)}
+    prefixes = {
+        _prefix_for(dict_path),
+        _as_given_prefix_for(dict_path),
+        _legacy_prefix_for(dict_path),
+    }
     out = []
     try:
         _ensure_backup_dir()
