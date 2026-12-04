@@ -39,7 +39,11 @@ import hashlib
 from datetime import datetime
 
 from .file_io import atomic_write_bytes
-from .metadata_store import _metadata_file_for, _metadata_files_for_all_locations
+from .metadata_store import (
+    _as_given_metadata_file_for,
+    _metadata_file_for,
+    _metadata_files_for_all_locations,
+)
 from .storage_paths import (
     BACKUP_ROOT,
     LEGACY_BACKUP_ROOT,
@@ -173,9 +177,15 @@ def backup_dictionary(dict_path: str, kind: str = "save") -> tuple[bool, str]:
         dict_dst = os.path.join(BACKUP_ROOT, f"{prefix}_{ts}_{kind}{ext}")
         shutil.copy2(dict_path, dict_dst)
 
-        # Mirror the metadata sidecar if present
-        meta_src = _metadata_file_for(dict_path)
-        if os.path.exists(meta_src):
+        # Mirror the metadata sidecar if present.  An "open" backup is taken
+        # before the metadata is loaded, so it may still be stored under the
+        # path as it was typed.
+        meta_src = next(
+            (p for p in (_metadata_file_for(dict_path), _as_given_metadata_file_for(dict_path))
+             if os.path.exists(p)),
+            None,
+        )
+        if meta_src:
             meta_dst = os.path.join(BACKUP_ROOT, _meta_filename(prefix, ts, kind))
             try:
                 shutil.copy2(meta_src, meta_dst)

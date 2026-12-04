@@ -115,6 +115,19 @@ def test_backups_made_by_one_route_are_listed_and_pruned_by_the_other(routes):
            [b["dict_path"] for b in by_real]
 
 
+def test_a_backup_takes_notes_still_stored_under_the_typed_path(routes):
+    real, link = routes
+    save_metadata(link, {"KAT": {"comments": "mine"}})
+    store_under_the_typed_path(link)
+
+    # As when a dictionary is opened: the backup comes before the notes are loaded.
+    backup_store.backup_dictionary(link, kind="open")
+
+    [backup] = backup_store.list_backups(link)
+    with open(backup["metadata_path"], encoding="utf-8") as f:
+        assert json.load(f)["KAT"]["comments"] == "mine"
+
+
 def test_backups_named_after_the_typed_path_still_count(routes):
     real, link = routes
     backup_store.backup_dictionary(link, kind="open")
