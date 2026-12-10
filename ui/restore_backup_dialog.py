@@ -179,11 +179,14 @@ def _format_when(timestamp: str, mtime: float) -> str:
         dt = datetime.strptime(base, "%Y-%m-%d_%H-%M-%S")
         when = dt.strftime("%a %d %b %Y, %H:%M:%S")
     except ValueError:
+        dt = None
         when = timestamp
 
-    # Relative hint based on actual file mtime
+    # How long ago the backup was taken.  The file's own time is the
+    # dictionary's, carried over by the copy, so it is used only when the
+    # name cannot be read.
     try:
-        delta = datetime.now() - datetime.fromtimestamp(mtime)
+        delta = datetime.now() - (dt or datetime.fromtimestamp(mtime))
         secs = int(delta.total_seconds())
         if secs < 60:
             rel = "just now"
