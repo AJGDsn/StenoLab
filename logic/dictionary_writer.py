@@ -28,10 +28,25 @@ def serialize_dictionary(entries, dict_path: str) -> str:
     return "{\n" + ",\n".join(pieces) + "\n}" if pieces else "{}"
 
 
+def _line_ending_of(path: str) -> str | None:
+    """The line ending a file already uses; None for a new or one-line file."""
+    try:
+        with open(path, "rb") as f:
+            start = f.read(65536)
+    except OSError:
+        return None
+    if b"\r\n" in start:
+        return "\r\n"
+    return "\n" if b"\n" in start else None
+
+
 def write_dictionary(entries, dict_path: str) -> None:
     serialized = serialize_dictionary(entries, dict_path)
-    # newline="" keeps the RTF writer's CRLFs as written.
-    newline = "" if is_rtf_path(dict_path) else None
+    # newline="" keeps the RTF writer's CRLFs as written.  JSON keeps the
+    # line endings the file already has, so a dictionary shared between
+    # Windows and a Mac is not rewritten on every line by each in turn; a
+    # new file gets this computer's own.
+    newline = "" if is_rtf_path(dict_path) else _line_ending_of(dict_path)
     atomic_write_text(dict_path, serialized, newline=newline)
 
 

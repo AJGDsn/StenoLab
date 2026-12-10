@@ -68,3 +68,18 @@ def test_a_null_translation_converts_to_rtf(tmp_path):
 
     assert convert_dictionary(str(src), str(dst)) == 2
     assert "{\\*\\cxs TKOG}" in dst.read_text(encoding="utf-8")
+
+
+def test_saving_keeps_the_line_endings_the_file_already_has(tmp_path):
+    # A dictionary last saved on Windows, saved again on a Mac (or the other
+    # way round), must not be rewritten on every line.
+    from logic.dictionary_writer import write_dictionary
+    for original in (b'{\r\n  "KAT": "cat",\r\n  "TKOG": "dog"\r\n}',
+                     b'{\n  "KAT": "cat",\n  "TKOG": "dog"\n}'):
+        path = tmp_path / "mine.json"
+        path.write_bytes(original)
+
+        entries, _meta, _ = load_dictionary_with_metadata(str(path))
+        write_dictionary(entries, str(path))
+
+        assert path.read_bytes() == original
