@@ -1386,13 +1386,22 @@ class DictionaryTab(ttk.Frame):
     # ------------------------------------------------------------------
     def receive_entries(self, entries_with_meta, label="Copy Entries"):
         """Add copies of entries from another tab, as one undoable change.
-        Existing metadata for a steno is kept; otherwise the sender's is copied."""
+        Existing metadata for a steno is kept, with the sender's comment and
+        brief flag added to it; otherwise the sender's is copied."""
         change = self._begin_change(label)
         today = _today()
         for entry, meta in entries_with_meta:
             steno = change.add(dict(entry))["steno"]
-            if steno not in self.metadata:
+            existing = self.metadata.get(steno)
+            if existing is None:
                 change.set_meta(steno, dict(meta) if meta else default_metadata(today, today))
+            elif meta and (meta.get("comments") or meta.get("brief")):
+                # A moved entry is deleted where it came from, so a comment
+                # left behind here would be in neither dictionary.
+                merged = merge_metadata(existing, modified=today,
+                                        brief=meta.get("brief"), comments=meta.get("comments"))
+                if {**merged, "modified": existing.get("modified")} != existing:
+                    change.set_meta(steno, merged)
         change.commit()
 
     # ------------------------------------------------------------------

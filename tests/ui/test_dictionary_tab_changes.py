@@ -466,3 +466,33 @@ def test_comments_absorbs_width_changes_and_its_width_is_not_saved(root, tmp_pat
     finally:
         tab.pack_forget()
         root.withdraw()
+
+
+def two_tabs(root, tmp_path, source_pairs, source_meta, target_pairs, target_meta=None):
+    """Two open dictionaries, each in its own folder."""
+    for folder in ("mine", "proposed"):
+        (tmp_path / folder).mkdir()
+    source = make_tab(root, tmp_path / "mine", source_pairs, source_meta)
+    target = make_tab(root, tmp_path / "proposed", target_pairs, target_meta)
+    return source, target
+
+
+def test_moving_an_entry_onto_a_shared_steno_keeps_its_comment(root, tmp_path):
+    source, target = two_tabs(
+        root, tmp_path,
+        [("KAT", "cat")], {"KAT": dict(NOTE)},
+        [("KAT", "Kat")], {"KAT": {**NOTE, "comments": "theirs", "brief": False}},
+    )
+
+    source._select_rows([0])
+    source._move_selected_to(target)
+
+    assert source.entries == []
+    assert [e["english"] for e in target.entries] == ["Kat", "cat"]
+    # The note left the first dictionary with its entry, so it must arrive.
+    assert target.metadata["KAT"]["comments"] == "theirs\nkeep me"
+    assert target.metadata["KAT"]["brief"] is True
+
+    target.undo()
+    assert target.metadata["KAT"]["comments"] == "theirs"
+    assert target.metadata["KAT"]["brief"] is False
