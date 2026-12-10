@@ -104,3 +104,21 @@ def test_save_as_over_another_dictionary_replaces_its_notes(root, tmp_path, monk
     [backup] = backup_store.list_backups(str(other))
     with open(backup["metadata_path"], encoding="utf-8") as f:
         assert json.load(f)["KAT"]["comments"] == "for the other"
+
+
+def test_a_mac_quit_request_goes_through_the_close_routine(root):
+    # Cmd-Q, Quit in the menu or the Dock, logging out: Tk on a Mac calls
+    # ::tk::mac::Quit for these and, if nothing defines it, exits at once.
+    if root.tk.call("tk", "windowingsystem") != "aqua":
+        pytest.skip("only a Mac sends quit requests this way")
+    closed = []
+    app = SimpleNamespace(tk=root.tk, createcommand=root.createcommand,
+                          _on_close=lambda: closed.append(True))
+    try:
+        main.StenoApp._route_quit_requests(app)
+        root.tk.eval("::tk::mac::Quit")
+    finally:
+        if root.tk.eval("info commands ::tk::mac::Quit"):
+            root.deletecommand("::tk::mac::Quit")
+
+    assert closed == [True]

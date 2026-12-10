@@ -73,6 +73,7 @@ class StenoApp(tk.Tk):
 
         self.notebook.bind("<<NotebookTabChanged>>", self._on_tab_changed)
         self.protocol("WM_DELETE_WINDOW", self._on_close)
+        self._route_quit_requests()
 
         # Keyboard shortcuts
         self.bind("<Control-s>", lambda e: self._save_current_dictionary())
@@ -1042,6 +1043,16 @@ class StenoApp(tk.Tk):
                     self.notebook.select(tab)
                 except tk.TclError:
                     pass
+
+    def _route_quit_requests(self):
+        """
+        On a Mac, send a request to quit (Cmd-Q, Quit in the menu or the
+        Dock, logging out) through _on_close.  Tk calls ::tk::mac::Quit for
+        these and exits at once if nothing defines it: no question about
+        unsaved changes, and the open tabs are not remembered.
+        """
+        if self.tk.call("tk", "windowingsystem") == "aqua":
+            self.createcommand("::tk::mac::Quit", self._on_close)
 
     def _on_close(self):
         """
