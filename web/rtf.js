@@ -144,7 +144,8 @@
           if (word === "cxplovermeta") {
             pieces.push(["meta", unescapeMeta(s.slice(bodyAfter(word, i), innerEnd))]);
           } else if (word === "cxplovermacro") {
-            pieces.push(["text", "=" + unescapeMeta(s.slice(bodyAfter(word, i), innerEnd))]);
+            // Kept as it is: a macro is not Plover text, so nothing is escaped.
+            pieces.push(["raw", "=" + this.plainText(bodyAfter(word, i), innerEnd)]);
           } else if (word === "cxp" && !ignorable) {
             const punct = this.plainText(bodyAfter(word, i), innerEnd).trim();
             if (PUNCTUATION.has(punct)) pieces.push(["meta", punct]);

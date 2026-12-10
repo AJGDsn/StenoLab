@@ -102,3 +102,13 @@ def test_load_rejects_non_rtf_file_with_rtf_extension(tmp_path):
 
     with pytest.raises(ValueError, match="RTF/CRE"):
         load_dictionary_with_metadata(str(dictionary))
+
+
+@pytest.mark.parametrize("macro", [
+    "=retro_surround:\\(:\\)",      # a backslash in the argument
+    "=insert:café",            # a letter outside ASCII
+])
+def test_a_macro_reads_back_as_it_was_written(macro):
+    rtf = write_rtf_dictionary([{"steno": "SKWR-RBGS", "english": macro}])
+    _header, [(_steno, english, _extra)] = read_rtf_dictionary(rtf)
+    assert english == macro

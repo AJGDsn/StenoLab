@@ -17,6 +17,7 @@ BODIES = [
     r"{\*\cxplovermacro undo}", r" 'em", r"{\i italic}", r"x\'81y", r"\"{^}{-|}",
     r"{\cxconf [{\cxc\cxds", r"cat{\*\cxsvatdictentrydate\yr2006\mo5\da15}",
     r"\u-10179?\u-8704?", r"Jr.?\u32  ", r"\u32  \u32  ", r"\u32  'em  ", r"  x\'20",
+    r"{\*\cxplovermacro retro_surround:\\(:\\)}", r"{\*\cxplovermacro insert:caf\u233?}",
 ]
 
 

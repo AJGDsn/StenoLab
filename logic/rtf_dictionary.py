@@ -143,7 +143,9 @@ class _Reader:
                     pieces.append(("meta", _unescape_meta(s[body:inner_end])))
                 elif word == "cxplovermacro":
                     body = _CONTROL_RE.match(s, s.index("\\cxplovermacro", i)).end()
-                    pieces.append(("text", "=" + _unescape_meta(s[body:inner_end])))
+                    # Read as the writer wrote it and kept as it is: a macro
+                    # is not Plover text, so its backslashes are not escaped.
+                    pieces.append(("raw", "=" + self._plain_text(body, inner_end)))
                 elif word == "cxp" and not ignorable:
                     body = _CONTROL_RE.match(s, s.index("\\cxp", i)).end()
                     punct = self._plain_text(body, inner_end).strip()
