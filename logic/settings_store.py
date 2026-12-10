@@ -19,9 +19,10 @@ def _ensure_settings_folder():
 def _read_settings_file(path: str) -> dict:
     try:
         with open(path, "r", encoding="utf-8") as f:
-            return json.load(f)
+            settings = json.load(f)
     except Exception:
         return {}
+    return settings if isinstance(settings, dict) else {}
 
 def _remember(settings: dict) -> None:
     _cache["path"] = SETTINGS_PATH

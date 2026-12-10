@@ -22,3 +22,14 @@ def test_a_new_settings_path_is_read_from_disk(tmp_path, monkeypatch):
     monkeypatch.setattr(settings_store, "LEGACY_SETTINGS_PATH", str(tmp_path / "old.json"))
 
     assert settings_store.load_settings() == {"theme": "light"}
+
+
+def test_settings_that_are_not_an_object_read_as_empty(tmp_path, monkeypatch):
+    # The window reads settings with .get(); null or a list stopped it starting.
+    monkeypatch.setattr(settings_store, "LEGACY_SETTINGS_PATH", str(tmp_path / "old.json"))
+    for n, text in enumerate(["null", "[]", '"x"']):
+        path = tmp_path / f"settings{n}.json"
+        path.write_text(text, encoding="utf-8")
+        monkeypatch.setattr(settings_store, "SETTINGS_PATH", str(path))
+
+        assert settings_store.load_settings() == {}
