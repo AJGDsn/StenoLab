@@ -21,7 +21,10 @@ def atomic_write_bytes(path: str, data: bytes) -> None:
 
 
 def _atomic_write(path, mode, data, **open_kwargs):
-    folder = os.path.dirname(os.path.abspath(path))
+    # A link to a file is followed, so the file it points at is the one
+    # replaced; swapping in the temporary file would replace the link itself.
+    path = os.path.realpath(path)
+    folder = os.path.dirname(path)
     fd, tmp = tempfile.mkstemp(
         prefix=f".{os.path.basename(path)}.", suffix=".tmp", dir=folder
     )

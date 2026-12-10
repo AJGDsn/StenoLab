@@ -28,3 +28,21 @@ def test_failed_atomic_write_keeps_the_original_file(tmp_path, monkeypatch):
 
     assert target.read_text(encoding="utf-8") == "original"
     assert os.listdir(tmp_path) == ["dict.json"]
+
+
+def test_writing_through_a_link_changes_the_file_it_points_at(tmp_path):
+    cloud = tmp_path / "cloud"
+    cloud.mkdir()
+    real = cloud / "main.json"
+    real.write_text("old", encoding="utf-8")
+    link = tmp_path / "main.json"
+    try:
+        os.symlink(real, link)
+    except (OSError, NotImplementedError):
+        pytest.skip("this system does not let the test make a link")
+
+    file_io.atomic_write_text(str(link), "new")
+
+    assert os.path.islink(link), "the link was replaced by a separate file"
+    assert real.read_text(encoding="utf-8") == "new"
+    assert os.listdir(cloud) == ["main.json"]
