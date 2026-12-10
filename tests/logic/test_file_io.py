@@ -46,3 +46,14 @@ def test_writing_through_a_link_changes_the_file_it_points_at(tmp_path):
     assert os.path.islink(link), "the link was replaced by a separate file"
     assert real.read_text(encoding="utf-8") == "new"
     assert os.listdir(cloud) == ["main.json"]
+
+
+@pytest.mark.skipif(os.name == "nt", reason="Windows has no such permissions")
+def test_writing_keeps_the_files_permissions(tmp_path):
+    target = tmp_path / "dict.json"
+    target.write_text("old", encoding="utf-8")
+    os.chmod(target, 0o644)
+
+    file_io.atomic_write_text(str(target), "new")
+
+    assert os.stat(target).st_mode & 0o777 == 0o644

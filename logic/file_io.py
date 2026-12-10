@@ -1,5 +1,6 @@
 # logic/file_io.py
 import os
+import shutil
 import tempfile
 import time
 
@@ -33,6 +34,13 @@ def _atomic_write(path, mode, data, **open_kwargs):
             f.write(data)
             f.flush()
             os.fsync(f.fileno())
+        # The temporary file is private to its owner; the file it replaces
+        # keeps the permissions it had.
+        if os.path.exists(path):
+            try:
+                shutil.copymode(path, tmp)
+            except OSError:
+                pass  # some shared folders refuse; the save matters more
         _replace_with_retry(tmp, path)
     except BaseException:
         try:
