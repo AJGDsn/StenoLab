@@ -99,3 +99,19 @@ def test_a_backup_is_taken_again_when_only_the_notes_changed(tmp_path):
         with open(backup["metadata_path"], encoding="utf-8") as f:
             notes.append(f.read())
     assert len(notes) == 2 and "second" in notes[0] and "first" in notes[1]
+
+
+def test_a_notes_backup_that_cannot_be_read_stops_the_restore(tmp_path):
+    # Read as "this backup has no notes", it would have the restore delete
+    # the notes the dictionary has now.
+    import os
+    dictionary = tmp_path / "main.json"
+    dictionary.write_text('{"KAT": "v1"}', encoding="utf-8")
+    metadata_store.save_metadata(str(dictionary), {"KAT": {"comments": "old note"}})
+    backup_store.backup_dictionary(str(dictionary), kind="save")
+    [backup] = backup_store.list_backups(str(dictionary))
+    os.remove(backup["metadata_path"])      # a folder stands in for a file that
+    os.mkdir(backup["metadata_path"])       # is locked or damaged, on any system
+
+    with pytest.raises(OSError):
+        backup_store.read_backup_contents(backup)

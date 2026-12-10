@@ -250,11 +250,10 @@ def read_backup_contents(backup: dict) -> tuple[bytes, bytes | None]:
         dict_bytes = f.read()
     meta_bytes = None
     if backup.get("metadata_path"):
-        try:
-            with open(backup["metadata_path"], "rb") as f:
-                meta_bytes = f.read()
-        except OSError:
-            meta_bytes = None
+        # A metadata copy that exists but cannot be read is an error, not
+        # "no metadata": restoring without it deletes the current metadata.
+        with open(backup["metadata_path"], "rb") as f:
+            meta_bytes = f.read()
     return dict_bytes, meta_bytes
 
 
