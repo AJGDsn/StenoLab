@@ -1,4 +1,5 @@
 # ui/find_replace_dialog.py
+import bisect
 import re
 import tkinter as tk
 from collections import Counter
@@ -226,6 +227,11 @@ class FindReplaceDialog(tk.Toplevel):
                                     replace_text, field, date.today().strftime("%Y-%m-%d")):
             change.commit()
             self._update_matches()
+            # The matches were counted afresh; carry on from the entry just
+            # replaced rather than from the top, or the same row is replaced
+            # again whenever the new text still contains the old.
+            row = next((i for i, e in enumerate(tab.filtered_entries) if e is selected[0]), -1)
+            self._match_idx = bisect.bisect_right(self._matches, row) - 1
 
         self._find_next()
 

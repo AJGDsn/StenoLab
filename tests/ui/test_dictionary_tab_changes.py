@@ -551,3 +551,19 @@ def test_replace_all_never_leaves_an_entry_without_a_steno(root, tmp_path, monke
 
     assert {e["english"]: e["steno"] for e in tab.entries} == {"is": "S", "sat": "AT"}
     assert "1 entry" in told[-1] and "left as" in told[-1]
+
+
+def test_replace_moves_on_to_the_next_match(root, tmp_path):
+    tab = make_tab(root, tmp_path, [("KAT", "cat"), ("KOP", "copycat"), ("TKOG", "dogcat")])
+    dlg = FindReplaceDialog(root, lambda: tab)
+    try:
+        dlg.field_var.set("Translation")
+        dlg.find_var.set("cat")
+        dlg.replace_var.set("cats")     # still matches after it is replaced
+        dlg._find_next()
+        for _press in range(3):
+            dlg._replace()
+    finally:
+        dlg.destroy()
+
+    assert sorted(e["english"] for e in tab.entries) == ["cats", "copycats", "dogcats"]
