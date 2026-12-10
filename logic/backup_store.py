@@ -335,7 +335,10 @@ def list_backups(dict_path: str) -> list[dict]:
                     "metadata_path": meta if os.path.exists(meta) else None,
                     "mtime":         os.path.getmtime(full),
                 })
-        out.sort(key=lambda b: b["mtime"], reverse=True)
+        # By the time each backup was taken (its name).  The file's own time
+        # is the dictionary's, carried over by the copy, so every backup of
+        # an unchanged dictionary shares it.
+        out.sort(key=lambda b: (b["timestamp"], b["mtime"]), reverse=True)
     except OSError:
         pass
     return out

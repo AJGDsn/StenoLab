@@ -44,3 +44,17 @@ def test_restoring_a_backup_without_metadata_removes_current_metadata(tmp_path):
 
     assert dictionary.read_text(encoding="utf-8") == '{"KAT": "old"}'
     assert metadata_store.load_metadata(str(dictionary)) == {}
+
+
+def test_backups_are_listed_newest_first_when_the_dictionary_has_not_changed(tmp_path):
+    # A backup keeps the dictionary's own modification time, so three backups
+    # of an unchanged dictionary all carry the same one.
+    dictionary = tmp_path / "main.json"
+    dictionary.write_text('{"KAT": "cat"}', encoding="utf-8")
+    for kind in ("open", "save", "open", "save", "open"):
+        backup_store.backup_dictionary(str(dictionary), kind=kind)
+        time.sleep(0.01)
+
+    taken = [b["timestamp"] for b in backup_store.list_backups(str(dictionary))]
+
+    assert taken == sorted(taken, reverse=True)
