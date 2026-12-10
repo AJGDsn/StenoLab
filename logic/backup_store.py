@@ -32,6 +32,7 @@ Legacy backups (created before this naming scheme) have no _open/_save suffix
 and are treated as 'legacy' kind for display purposes.  They are not pruned
 by the new logic and will persist until removed manually.
 """
+import filecmp
 import os
 import re
 import shutil
@@ -173,18 +174,26 @@ def backup_dictionary(dict_path: str, kind: str = "save") -> tuple[bool, str]:
     ts     = _timestamp()
 
     try:
-        ext = ".rtf" if dict_path.lower().endswith(".rtf") else ".json"
-        dict_dst = os.path.join(BACKUP_ROOT, f"{prefix}_{ts}_{kind}{ext}")
-        shutil.copy2(dict_path, dict_dst)
-
-        # Mirror the metadata sidecar if present.  An "open" backup is taken
-        # before the metadata is loaded, so it may still be stored under the
-        # path as it was typed.
+        # The metadata sidecar is mirrored if present.  An "open" backup is
+        # taken before the metadata is loaded, so it may still be stored
+        # under the path as it was typed.
         meta_src = next(
             (p for p in (_metadata_file_for(dict_path), _as_given_metadata_file_for(dict_path))
              if os.path.exists(p)),
             None,
         )
+
+        # Nothing has changed since the newest backup of this kind: keep it
+        # rather than add a copy.  Only a few of each kind are kept, so
+        # copies of one version would push every different version out.
+        same = _newest_identical_backup(dict_path, meta_src, kind)
+        if same:
+            return True, same
+
+        ext = ".rtf" if dict_path.lower().endswith(".rtf") else ".json"
+        dict_dst = os.path.join(BACKUP_ROOT, f"{prefix}_{ts}_{kind}{ext}")
+        shutil.copy2(dict_path, dict_dst)
+
         if meta_src:
             meta_dst = os.path.join(BACKUP_ROOT, _meta_filename(prefix, ts, kind))
             try:
@@ -199,6 +208,34 @@ def backup_dictionary(dict_path: str, kind: str = "save") -> tuple[bool, str]:
 
     except OSError as e:
         return False, str(e)
+
+
+def _newest_identical_backup(dict_path: str, meta_src: str | None, kind: str) -> str | None:
+    """
+    The newest backup of this kind, if the dictionary and its metadata are
+    byte for byte what that backup holds; otherwise None.
+    """
+    prefixes = {_prefix_for(dict_path), _as_given_prefix_for(dict_path)}
+    newest = None
+    for fn in os.listdir(BACKUP_ROOT):
+        parsed_prefix, ts_part, parsed_kind = _parse_backup_filename(fn)
+        if parsed_prefix in prefixes and parsed_kind == kind:
+            if newest is None or ts_part > newest[1]:
+                newest = (fn, ts_part, parsed_prefix)
+    if newest is None:
+        return None
+    fn, ts_part, parsed_prefix = newest
+    backup = os.path.join(BACKUP_ROOT, fn)
+    backup_meta = os.path.join(BACKUP_ROOT, _meta_filename(parsed_prefix, ts_part, kind))
+    if os.path.splitext(fn)[1].lower() != os.path.splitext(dict_path)[1].lower():
+        return None
+    if not filecmp.cmp(dict_path, backup, shallow=False):
+        return None
+    if meta_src is None or not os.path.exists(backup_meta):
+        same_meta = meta_src is None and not os.path.exists(backup_meta)
+    else:
+        same_meta = filecmp.cmp(meta_src, backup_meta, shallow=False)
+    return backup if same_meta else None
 
 
 def read_backup_contents(backup: dict) -> tuple[bytes, bytes | None]:

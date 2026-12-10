@@ -105,7 +105,9 @@ def test_a_new_delivery_merges_against_the_one_imported_by_the_typed_path(routes
 
 def test_backups_made_by_one_route_are_listed_and_pruned_by_the_other(routes):
     real, link = routes
-    for path in (link, real, link, real):
+    for version, path in enumerate((link, real, link, real)):
+        with open(real, "w", encoding="utf-8") as f:
+            json.dump({"KAT": f"cat {version}"}, f)   # an unchanged file is not copied again
         backup_store.backup_dictionary(path, kind="save")
         time.sleep(0.01)  # distinct millisecond timestamps
 
@@ -139,8 +141,10 @@ def test_backups_named_after_the_typed_path_still_count(routes):
 
     assert [os.path.basename(b["dict_path"]) for b in backup_store.list_backups(link)] == [typed_name]
 
-    for _ in range(backup_store.MAX_OPEN_BACKUPS):
+    for version in range(backup_store.MAX_OPEN_BACKUPS):
         time.sleep(0.01)
+        with open(real, "w", encoding="utf-8") as f:
+            json.dump({"KAT": f"cat {version}"}, f)   # an unchanged file is not copied again
         backup_store.backup_dictionary(link, kind="open")
     names = os.listdir(backup_store.BACKUP_ROOT)
     assert len(names) == backup_store.MAX_OPEN_BACKUPS and typed_name not in names

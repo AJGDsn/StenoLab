@@ -58,3 +58,44 @@ def test_backups_are_listed_newest_first_when_the_dictionary_has_not_changed(tmp
     taken = [b["timestamp"] for b in backup_store.list_backups(str(dictionary))]
 
     assert taken == sorted(taken, reverse=True)
+
+
+def _kept_versions(dictionary):
+    kept = set()
+    for backup in backup_store.list_backups(str(dictionary)):
+        with open(backup["dict_path"], encoding="utf-8") as f:
+            kept.add(f.read())
+    return kept
+
+
+@pytest.mark.parametrize("kind", ["open", "save"])
+def test_identical_backups_do_not_push_out_the_last_different_one(tmp_path, kind):
+    # Opening an unchanged dictionary again and again (or saving with
+    # nothing changed) must not fill every slot with the same copy.
+    dictionary = tmp_path / "mine.json"
+    dictionary.write_text('{"KAT": "cat", "TKOG": "dog"}', encoding="utf-8")
+    backup_store.backup_dictionary(str(dictionary), kind=kind)
+
+    dictionary.write_text('{"KAT": "cat"}', encoding="utf-8")   # an entry is lost
+    for _again in range(4):
+        time.sleep(0.01)
+        ok, _ = backup_store.backup_dictionary(str(dictionary), kind=kind)
+        assert ok
+
+    assert _kept_versions(dictionary) == {'{"KAT": "cat", "TKOG": "dog"}', '{"KAT": "cat"}'}
+
+
+def test_a_backup_is_taken_again_when_only_the_notes_changed(tmp_path):
+    dictionary = tmp_path / "mine.json"
+    dictionary.write_text('{"KAT": "cat"}', encoding="utf-8")
+    metadata_store.save_metadata(str(dictionary), {"KAT": {"comments": "first"}})
+    backup_store.backup_dictionary(str(dictionary), kind="open")
+    time.sleep(0.01)
+    metadata_store.save_metadata(str(dictionary), {"KAT": {"comments": "second"}})
+    backup_store.backup_dictionary(str(dictionary), kind="open")
+
+    notes = []
+    for backup in backup_store.list_backups(str(dictionary)):
+        with open(backup["metadata_path"], encoding="utf-8") as f:
+            notes.append(f.read())
+    assert len(notes) == 2 and "second" in notes[0] and "first" in notes[1]
