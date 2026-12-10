@@ -41,9 +41,9 @@ def parse_frequency_text(text: str) -> dict[str, int]:
         line = raw.strip()
         if not line:
             continue
-        if line.lower().startswith("word ") or line.lower().startswith("word,"):
-            continue
 
+        # A heading row ("word POS freq") has no number in it, so it is
+        # dropped below like any other row without a frequency.
         row = _split_row(line)
         parsed = _parse_row(row)
         if not parsed:

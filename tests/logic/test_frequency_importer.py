@@ -31,3 +31,10 @@ def test_keeps_highest_duplicate_frequency_and_normalizes_words():
         "hello": 25,
         "can't": 15,
     }
+
+
+def test_the_word_word_is_not_mistaken_for_a_heading():
+    assert parse_frequency_text("word POS freq\nthe 100\nword 438\nwork 300") == {
+        "the": 100, "word": 438, "work": 300,
+    }
+    assert parse_frequency_text("word,freq\nthe,100\nword,438") == {"the": 100, "word": 438}
