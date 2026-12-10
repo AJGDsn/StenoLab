@@ -122,3 +122,18 @@ def test_a_mac_quit_request_goes_through_the_close_routine(root):
             root.deletecommand("::tk::mac::Quit")
 
     assert closed == [True]
+
+
+def test_the_status_bar_counts_the_active_tab_when_another_tab_changes():
+    # Copy to / Move to change a tab that is not the one in front.
+    shown = []
+    app = SimpleNamespace(
+        _get_active_tab=lambda: SimpleNamespace(entries=[{}, {}, {}]),
+        statusbar=SimpleNamespace(update_status=lambda entries: shown.append(entries)),
+        _refresh_unsaved_status=lambda: None,
+        _refresh_undo_buttons=lambda: None,
+    )
+
+    main.StenoApp._on_entries_changed(app, 50)      # the other tab now has 50
+
+    assert shown == [3]

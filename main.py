@@ -937,6 +937,11 @@ class StenoApp(tk.Tk):
     # Entries changed (callback from DictionaryTab)
     # ------------------------------------------------------------
     def _on_entries_changed(self, count):
+        # The tab that changed may not be the one in front (Copy to, Move
+        # to); the status bar always describes the active tab.
+        active = self._get_active_tab()
+        if active is not None:
+            count = len(active.entries)
         self.statusbar.update_status(entries=count)
         self._refresh_unsaved_status()
         self._refresh_undo_buttons()
