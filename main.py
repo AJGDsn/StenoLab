@@ -526,6 +526,10 @@ class StenoApp(tk.Tk):
         # left untouched — this is "fork", not "rename".
         old_path = tab.dict_path
         tab.dict_path = new_path
+        # The notes go with the dictionary whether or not they were edited:
+        # the new file has none of its own, or has another dictionary's.
+        notes_were_unsaved = tab._metadata_dirty
+        tab._metadata_dirty = True
 
         # Update the tab title and self.tabs key
         old_key = next((k for k, t in self.tabs.items() if t is tab), None)
@@ -547,6 +551,7 @@ class StenoApp(tk.Tk):
         if not saved:
             # Roll back the path and key change so the user isn't left in a weird state
             tab.dict_path = old_path
+            tab._metadata_dirty = notes_were_unsaved
             if old_key is not None and old_key != new_key:
                 del self.tabs[new_key]
                 self.tabs[old_key] = tab
