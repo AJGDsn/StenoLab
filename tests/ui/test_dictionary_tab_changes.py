@@ -591,3 +591,37 @@ def test_deleting_a_block_of_rows_twice_does_not_fail(root, tmp_path):
 
     assert len(tab.entries) == 4
     assert len(tab.sheet.get_sheet_data()) == 4
+
+
+def test_selection_stays_on_the_edited_entry_when_it_moves(root, tmp_path):
+    tab = make_tab(root, tmp_path, [("KAT", "cat"), ("TKOG", "dog"), ("PWEUFRD", "bird")])
+    bird = next(e for e in tab.entries if e["english"] == "bird")
+
+    edit(tab, bird, english="zebra")        # sorts from the first row to the last
+
+    assert selected_pairs(tab) == [("PWEUFRD", "zebra")]
+
+
+def test_selection_follows_its_entry_through_sort_and_search(root, tmp_path):
+    tab = make_tab(root, tmp_path, [("KAT", "cat"), ("TKOG", "dog"),
+                                    ("PWEUFRD", "bird"), ("TKOEG", "doge")])
+    tab._select_rows([0])
+    assert selected_pairs(tab) == [("PWEUFRD", "bird")]
+
+    tab._sort_by("english")                 # a click on the heading reverses the order
+    assert selected_pairs(tab) == [("PWEUFRD", "bird")]
+
+    tab.apply_search(dict(tab.searchbar.get_config(), text_query="do"))
+    assert selected_pairs(tab) == []        # bird is hidden; no other row takes its place
+
+
+def test_refresh_does_not_select_the_other_row_on_the_same_steno(root, tmp_path):
+    tab = make_tab(root, tmp_path, [("KAT", "cat"), ("KAT", "kat"), ("TKOG", "dog")])
+    kat = next(e for e in tab.entries if e["english"] == "kat")
+    tab._select_rows([tab.filtered_entries.index(kat)])
+
+    tab.toggle_bookmark_selected()          # any refresh of the table will do
+    assert selected_pairs(tab) == [("KAT", "kat")]
+
+    tab.delete_selected(confirm=False)
+    assert [e["english"] for e in tab.entries] == ["cat", "dog"]

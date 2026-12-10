@@ -224,6 +224,7 @@ class DictionaryTab(ttk.Frame):
         # Data
         self.entries          = []
         self.filtered_entries = []
+        self._shown_entries = []    # the list the sheet was last filled from
         self.dict_path        = None
         self.metadata         = {}
         self._metadata_dirty  = False
@@ -1935,7 +1936,12 @@ class DictionaryTab(ttk.Frame):
         if not hasattr(self, "sheet"):
             return
 
-        prev_selected = self._selected_stenos()
+        # The entries selected now, by identity.  The sheet's row numbers
+        # refer to the list it was last filled from, which a new search or
+        # sort has already replaced by the time this runs; and a steno may
+        # be shared by rows the user did not select.
+        shown = self._shown_entries
+        prev_selected = {id(shown[r]) for r in self._selected_rows() if r < len(shown)}
         filtered = self.filtered_entries
 
         cache = self._row_cache
@@ -1955,7 +1961,7 @@ class DictionaryTab(ttk.Frame):
         bm_rows, cf_rows, both_rows, to_reselect = [], [], [], []
         bookmarked_stenos = self.bookmarked_stenos
         conflict_stenos   = self.conflict_stenos
-        if bookmarked_stenos or conflict_stenos or prev_selected:
+        if bookmarked_stenos or conflict_stenos:
             stenos = list(map(itemgetter("steno"), filtered))
             if bookmarked_stenos and conflict_stenos:
                 both_rows = [i for i, s in enumerate(stenos)
@@ -1966,8 +1972,8 @@ class DictionaryTab(ttk.Frame):
             if conflict_stenos:
                 cf_rows = [i for i, s in enumerate(stenos)
                            if s in conflict_stenos and s not in bookmarked_stenos]
-            if prev_selected:
-                to_reselect = [i for i, s in enumerate(stenos) if s in prev_selected]
+        if prev_selected:
+            to_reselect = [i for i, e in enumerate(filtered) if id(e) in prev_selected]
 
         # Clear the selection while the old rows are still there: once the
         # list is shorter than a selected row, the sheet fails clearing it.
@@ -1976,6 +1982,7 @@ class DictionaryTab(ttk.Frame):
             rows, reset_highlights=True, redraw=False,
             reset_col_positions=reset_columns, reset_row_positions=True,
         )
+        self._shown_entries = filtered
         self._bm_rows, self._cf_rows, self._both_rows = bm_rows, cf_rows, both_rows
         # A fresh data set drops any stale find highlights and selection.
         self._find_rows = []
