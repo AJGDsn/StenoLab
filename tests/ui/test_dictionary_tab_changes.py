@@ -540,3 +540,14 @@ def test_replace_all_keeps_each_comment_when_a_new_steno_is_itself_renamed(root,
     assert tab.metadata["KATS"]["comments"] == "note on cat"
     assert tab.metadata["KATSS"]["comments"] == "note on cats"
     assert "KAT" not in tab.metadata
+
+
+def test_replace_all_never_leaves_an_entry_without_a_steno(root, tmp_path, monkeypatch):
+    told = []
+    monkeypatch.setattr(messagebox, "showinfo", lambda _title, text, **k: told.append(text))
+    tab = make_tab(root, tmp_path, [("S", "is"), ("SAT", "sat")])
+
+    replace_all(root, tab, "S", "")
+
+    assert {e["english"]: e["steno"] for e in tab.entries} == {"is": "S", "sat": "AT"}
+    assert "1 entry" in told[-1] and "left as" in told[-1]

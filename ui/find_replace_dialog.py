@@ -264,13 +264,15 @@ class FindReplaceDialog(tk.Toplevel):
 
         today = date.today().strftime("%Y-%m-%d")
         change = tab._begin_change("Replace All")
-        self._replace_in_entries(tab, change, targets, pattern, replace_text, field, today)
+        n = self._replace_in_entries(tab, change, targets, pattern, replace_text, field, today)
         change.commit()
-        messagebox.showinfo(
-            "Replace All",
-            f"Replaced matches in {n:,} entr{'y' if n == 1 else 'ies'}.",
-            parent=self,
-        )
+        message = f"Replaced matches in {n:,} entr{'y' if n == 1 else 'ies'}."
+        left = self._left_without_steno
+        if left:
+            message += (f"\n\n{left:,} entr{'y was' if left == 1 else 'ies were'} left as "
+                        f"{'it was' if left == 1 else 'they were'}: the replacement "
+                        f"would have removed the whole steno.")
+        messagebox.showinfo("Replace All", message, parent=self)
         self._update_matches()
 
     # ------------------------------------------------------------------
@@ -287,6 +289,7 @@ class FindReplaceDialog(tk.Toplevel):
         # A function replacement inserts the text exactly as typed; a plain
         # string would be read as a regex template (\1, \n, ...).
         literal = lambda _m: replace_text  # noqa: E731
+        self._left_without_steno = 0
         plan = []
         for entry in entries:
             old_steno   = entry["steno"]
@@ -297,6 +300,10 @@ class FindReplaceDialog(tk.Toplevel):
                 new_english = pattern.sub(literal, old_english)
             if field in ("Steno", "Both"):
                 new_steno = pattern.sub(literal, old_steno)
+            if not new_steno.strip():
+                # An entry must have a steno (the Edit dialog refuses this too).
+                self._left_without_steno += 1
+                continue
             if new_english != old_english or new_steno != old_steno:
                 plan.append((entry, old_steno, new_steno, old_english, new_english))
 
