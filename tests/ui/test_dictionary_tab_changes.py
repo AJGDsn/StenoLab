@@ -496,3 +496,47 @@ def test_moving_an_entry_onto_a_shared_steno_keeps_its_comment(root, tmp_path):
     target.undo()
     assert target.metadata["KAT"]["comments"] == "theirs"
     assert target.metadata["KAT"]["brief"] is False
+
+
+def note(text):
+    return {**NOTE, "comments": text, "brief": False, "frequency": 0}
+
+
+def replace_all(root, tab, find, replacement, field="Steno"):
+    dlg = FindReplaceDialog(root, lambda: tab)
+    try:
+        dlg.field_var.set(field)
+        dlg.case_var.set(True)
+        dlg.find_var.set(find)
+        dlg.replace_var.set(replacement)
+        dlg._replace_all()
+    finally:
+        dlg.destroy()
+
+
+def test_replace_all_onto_an_existing_steno_keeps_both_comments(root, tmp_path):
+    tab = make_tab(root, tmp_path, [("KAT", "cat"), ("KA*T", "Kat")],
+                   {"KAT": note("note on cat"), "KA*T": note("note on Kat")})
+
+    replace_all(root, tab, "KAT", "KA*T")
+
+    assert [e["steno"] for e in tab.entries] == ["KA*T", "KA*T"]
+    assert tab.metadata["KA*T"]["comments"] == "note on Kat\nnote on cat"
+    assert "KAT" not in tab.metadata
+
+    tab.undo()
+    assert tab.metadata["KAT"]["comments"] == "note on cat"
+    assert tab.metadata["KA*T"]["comments"] == "note on Kat"
+
+
+def test_replace_all_keeps_each_comment_when_a_new_steno_is_itself_renamed(root, tmp_path):
+    # T -> TS renames KAT to KATS and, in the same pass, KATS to KATSS.
+    tab = make_tab(root, tmp_path, [("KAT", "cat"), ("KATS", "cats")],
+                   {"KAT": note("note on cat"), "KATS": note("note on cats")})
+
+    replace_all(root, tab, "T", "TS")
+
+    assert {e["english"]: e["steno"] for e in tab.entries} == {"cat": "KATS", "cats": "KATSS"}
+    assert tab.metadata["KATS"]["comments"] == "note on cat"
+    assert tab.metadata["KATSS"]["comments"] == "note on cats"
+    assert "KAT" not in tab.metadata

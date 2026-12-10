@@ -1,8 +1,11 @@
 # ui/find_replace_dialog.py
 import re
 import tkinter as tk
+from collections import Counter
 from tkinter import ttk, messagebox
 from datetime import date
+
+from logic.metadata_store import default_metadata, merge_metadata
 
 from ui.theme import C
 
@@ -219,8 +222,8 @@ class FindReplaceDialog(tk.Toplevel):
             return
 
         change = tab._begin_change("Replace")
-        if self._replace_in_entry(tab, change, selected[0], pattern,
-                                  replace_text, field, date.today().strftime("%Y-%m-%d")):
+        if self._replace_in_entries(tab, change, selected[:1], pattern,
+                                    replace_text, field, date.today().strftime("%Y-%m-%d")):
             change.commit()
             self._update_matches()
 
@@ -261,12 +264,7 @@ class FindReplaceDialog(tk.Toplevel):
 
         today = date.today().strftime("%Y-%m-%d")
         change = tab._begin_change("Replace All")
-        for entry in targets:
-            self._replace_in_entry(tab, change, entry, pattern, replace_text,
-                                   field, today, drop_old_meta=False)
-        # One pass over the dictionary for all renamed stenos, rather than
-        # one per entry.
-        change.drop_unused_meta(old.get("steno") for old in change.old_values())
+        self._replace_in_entries(tab, change, targets, pattern, replace_text, field, today)
         change.commit()
         messagebox.showinfo(
             "Replace All",
@@ -282,37 +280,72 @@ class FindReplaceDialog(tk.Toplevel):
         flags = 0 if self.case_var.get() else re.IGNORECASE
         return re.compile(re.escape(find_text), flags)
 
-    def _replace_in_entry(self, tab, change, entry, pattern, replace_text,
-                          field, today, drop_old_meta=True) -> bool:
-        """Apply the replacement to one entry within `change`.  Returns
-        True if the entry changed."""
+    def _replace_in_entries(self, tab, change, entries, pattern, replace_text,
+                            field, today) -> int:
+        """Apply the replacement to entries within `change`.  Returns how
+        many entries changed."""
         # A function replacement inserts the text exactly as typed; a plain
         # string would be read as a regex template (\1, \n, ...).
         literal = lambda _m: replace_text  # noqa: E731
-        old_steno   = entry["steno"]
-        old_english = entry.get("english") or ""
-        new_english = old_english
-        new_steno   = old_steno
-        if field in ("Translation", "Both"):
-            new_english = pattern.sub(literal, old_english)
-        if field in ("Steno", "Both"):
-            new_steno = pattern.sub(literal, old_steno)
-        if new_english == old_english and new_steno == old_steno:
-            return False
+        plan = []
+        for entry in entries:
+            old_steno   = entry["steno"]
+            old_english = entry.get("english") or ""
+            new_english = old_english
+            new_steno   = old_steno
+            if field in ("Translation", "Both"):
+                new_english = pattern.sub(literal, old_english)
+            if field in ("Steno", "Both"):
+                new_steno = pattern.sub(literal, old_steno)
+            if new_english != old_english or new_steno != old_steno:
+                plan.append((entry, old_steno, new_steno, old_english, new_english))
 
-        fields = {"modified": today}
-        if new_steno != old_steno:
-            fields["steno"] = new_steno
-        if new_english != old_english:
-            fields["english"] = new_english
-        change.update(entry, **fields)
-        tab._retarget_metadata(change, entry, old_steno, today)
-        if new_steno != old_steno:
+        # Notes are keyed by steno.  Each renamed entry takes its notes from
+        # the dictionary as it was before this change, so one rename landing
+        # on a steno that is itself being renamed (KAT -> KATS while
+        # KATS -> KATSS) neither takes nor leaves the wrong notes.
+        renamed_from = [old for _e, old, new, *_ in plan if new != old]
+        if renamed_from:
+            before  = dict(tab.metadata)
+            rows_on = Counter(e["steno"] for e in tab.entries)
+            leaving = Counter(renamed_from)
+        arrived = set()
+
+        for entry, old_steno, new_steno, old_english, new_english in plan:
+            fields = {"modified": today}
+            if new_steno != old_steno:
+                fields["steno"] = new_steno
+            if new_english != old_english:
+                fields["english"] = new_english
+            change.update(entry, **fields)
+            if new_steno == old_steno:
+                tab._retarget_metadata(change, entry, old_steno, today)
+                continue
+
+            source = before.get(old_steno) or default_metadata(
+                entry.get("date_added", today), today)
+            if new_steno in arrived:
+                shared = tab.metadata[new_steno]
+            elif new_steno in before and rows_on[new_steno] > leaving[new_steno]:
+                shared = before[new_steno]      # a row that stays put uses it
+            else:
+                shared = None
+            if shared is None:
+                meta = {**source, "modified": today}
+            else:
+                # Two entries now share the steno: keep both sets of notes.
+                meta = merge_metadata(shared, modified=today, brief=source.get("brief"),
+                                      comments=source.get("comments"))
+            change.set_meta(new_steno, meta)
+            arrived.add(new_steno)
             if old_steno in tab.bookmarked_stenos:
                 tab.bookmarked_stenos.add(new_steno)
-            if drop_old_meta:
-                change.drop_unused_meta([old_steno])
-        return True
+
+        # One pass over the dictionary for all renamed stenos, rather than
+        # one per entry.
+        if renamed_from:
+            change.drop_unused_meta(renamed_from)
+        return len(plan)
 
     def _on_close(self):
         tab = self.get_tab()
