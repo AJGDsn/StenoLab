@@ -2239,7 +2239,13 @@ class DictionaryTab(ttk.Frame):
             steno_error_var.set("")
             steno_entry.state(["!invalid"])
 
-            english  = english_var.get().strip()
+            # Spaces typed around a translation are dropped, but one left as
+            # it was keeps its own edge spaces (and stays null if it was).
+            english = english_var.get()
+            if not is_new and english == (entry.get("english") or ""):
+                english = entry.get("english")
+            else:
+                english = english.strip()
             brief    = brief_var.get()
             comments = ct.get("1.0", "end-1c").strip()
             today    = _today()

@@ -625,3 +625,15 @@ def test_refresh_does_not_select_the_other_row_on_the_same_steno(root, tmp_path)
 
     tab.delete_selected(confirm=False)
     assert [e["english"] for e in tab.entries] == ["cat", "dog"]
+
+
+def test_saving_the_edit_dialog_keeps_an_untouched_translation_exactly(root, tmp_path):
+    # RTF dictionaries keep a translation's own edge spaces on purpose.
+    tab = make_tab(root, tmp_path, [("TH", "this "), ("TPHUL", None)])
+    this, null = tab.entries
+
+    edit(tab, this)                 # open, perhaps change the comment, Save
+    edit(tab, null)
+
+    assert this["english"] == "this "
+    assert null["english"] is None
