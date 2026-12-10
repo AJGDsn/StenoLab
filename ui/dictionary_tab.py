@@ -1586,7 +1586,9 @@ class DictionaryTab(ttk.Frame):
     # ------------------------------------------------------------------
     def _on_double_click(self, event=None): self._open_edit_dialog_for_selected()
     def _on_enter(self,        event=None): self._open_edit_dialog_for_selected()
-    def _on_ctrl_e(self,       event=None): self._open_edit_dialog_for_selected()
+    def _on_ctrl_e(self, event=None):
+        self._open_edit_dialog_for_selected()
+        return "break"      # the window binds Ctrl+E too; one press, one dialog
 
     # ------------------------------------------------------------------
     # Header click → sort;  column resize → persist widths
@@ -2119,7 +2121,14 @@ class DictionaryTab(ttk.Frame):
         }, is_new=True)
 
     def _open_edit_dialog(self, entry, is_new=False):
+        # One dialog at a time: a second one would open exactly over the
+        # first, and saving it after the first would put the old values back.
+        already_open = getattr(self, "_entry_dialog", None)
+        if already_open is not None and already_open.winfo_exists():
+            already_open.lift()
+            return
         dlg = tk.Toplevel(self)
+        self._entry_dialog = dlg
         dlg.title("Add Entry" if is_new else "Edit Entry")
         dlg.transient(self.winfo_toplevel())
         dlg.grab_set()

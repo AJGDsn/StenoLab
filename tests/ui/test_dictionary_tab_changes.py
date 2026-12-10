@@ -637,3 +637,18 @@ def test_saving_the_edit_dialog_keeps_an_untouched_translation_exactly(root, tmp
 
     assert this["english"] == "this "
     assert null["english"] is None
+
+
+def test_only_one_edit_dialog_opens_for_a_tab(root, tmp_path):
+    # Ctrl+E is bound on the table and on the window, so one press asks
+    # twice.  A second dialog, hidden under the first and still showing the
+    # old values, put them back when its Save was pressed.
+    tab = make_tab(root, tmp_path, [("KAT", "cat")])
+    tab._select_rows([0])
+    assert tab._on_ctrl_e() == "break"          # the table's own binding
+    tab._open_edit_dialog_for_selected()        # the window's binding
+
+    assert len([w for w in tab.winfo_children() if isinstance(w, tk.Toplevel)]) == 1
+    save_dialog(tab, english="cats")
+    assert tab.entries[0]["english"] == "cats"
+    assert not [w for w in tab.winfo_children() if isinstance(w, tk.Toplevel)]
