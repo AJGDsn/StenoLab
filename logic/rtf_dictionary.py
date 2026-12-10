@@ -33,6 +33,7 @@ DEFAULT_HEADER = (
 )
 
 _PUNCTUATION = set(".,?!:;")
+_ESCAPED_RE = re.compile(r"\\.", re.S)     # a backslash and what it escapes
 _CONTROL_RE = re.compile(r"\\([a-zA-Z]+)(-?\d+)? ?")
 _SIMPLE_ATTACH_RE = re.compile(r"[^{}\\^\r\n\t]+")
 # Printable ASCII except backslash and braces: needs no escaping or conversion.
@@ -262,6 +263,14 @@ class _Reader:
             if i == 0 or s[i - 1] != "\\":
                 starts.append(i)
             i = s.find("{\\*\\cxs ", i + 1)
+
+        # A file cut short has lost the brace that closes the document; the
+        # last brace in it then belongs to the last entry, which would be
+        # read without its translation.  A whole file closes one more group
+        # after the last entry starts than it opens.
+        tail = _ESCAPED_RE.sub("", s[starts[-1]:])
+        if tail.count("{") >= tail.count("}"):
+            doc_end = self.n
 
         entries = []
         for idx, st in enumerate(starts):

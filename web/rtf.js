@@ -225,6 +225,12 @@
         i = s.indexOf("{\\*\\cxs ", i + 1);
       }
 
+      // A file cut short has lost the brace that closes the document; the
+      // last brace then belongs to the last entry.  A whole file closes one
+      // more group after the last entry starts than it opens.
+      const tail = s.slice(starts[starts.length - 1]).replace(/\\[\s\S]/g, "");
+      if (tail.split("{").length >= tail.split("}").length) docEnd = this.n;
+
       const entries = [];
       for (let k = 0; k < starts.length; k++) {
         const st = starts[k];

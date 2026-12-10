@@ -53,3 +53,19 @@ def test_js_reader_matches_python_on_every_translation_shape(tmp_path):
         ["node", os.path.join(HERE, "rtf_dump.js"), str(path)],
         capture_output=True, check=True, encoding="utf-8").stdout)
     assert js == python
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="Node.js is not installed")
+@pytest.mark.parametrize("ending", ["dog\r\n", "do", "dog{\\*\\cxcomment hi}\r\n", "a{b\r\n}"])
+def test_js_reader_matches_python_on_a_file_cut_short(tmp_path, ending):
+    text = "{\\rtf1\\ansi\\cxdict{\\*\\cxsystem Test}\r\n{\\*\\cxs KAT}cat\r\n{\\*\\cxs TKOG}" + ending
+    path = tmp_path / "short.rtf"
+    path.write_bytes(text.encode("cp1252"))
+
+    _, triples = read_rtf_dictionary(text)
+    python = [[steno, english] for steno, english, _extra in triples]
+    js = json.loads(subprocess.run(
+        ["node", os.path.join(HERE, "rtf_dump.js"), str(path)],
+        capture_output=True, check=True, encoding="utf-8").stdout)
+    assert js == python
+    assert python[0] == ["KAT", "cat"] and python[1][1] != ""

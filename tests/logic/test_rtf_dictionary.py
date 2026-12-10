@@ -112,3 +112,16 @@ def test_a_macro_reads_back_as_it_was_written(macro):
     rtf = write_rtf_dictionary([{"steno": "SKWR-RBGS", "english": macro}])
     _header, [(_steno, english, _extra)] = read_rtf_dictionary(rtf)
     assert english == macro
+
+
+@pytest.mark.parametrize("ending, last", [
+    ("dog\r\n", "dog"),                         # cut short after the last entry
+    ("do", "do"),                               # cut short inside it
+    ("dog{\\*\\cxcomment hi}\r\n", "dog"),      # its own group is the last brace
+    ("dog\r\n}\r\n", "dog"),                    # a whole file, for comparison
+])
+def test_the_last_entry_is_read_when_the_closing_brace_is_missing(ending, last):
+    text = HEADER + "\r\n{\\*\\cxs KAT}cat\r\n{\\*\\cxs TKOG}" + ending
+    _header, entries = read_rtf_dictionary(text)
+    assert [(steno, english) for steno, english, _extra in entries] == [
+        ("KAT", "cat"), ("TKOG", last)]
