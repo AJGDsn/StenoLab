@@ -58,3 +58,13 @@ def test_convert_carries_metadata_to_destination(tmp_path):
     convert_dictionary(str(src), str(dst))
 
     assert metadata_store.load_metadata(str(dst))["KAT"]["comments"] == "keep me"
+
+
+def test_a_null_translation_converts_to_rtf(tmp_path):
+    # The loader accepts null on purpose; the RTF writer must too.
+    src = tmp_path / "mine.json"
+    src.write_text('{"KAT": "cat", "TKOG": null}', encoding="utf-8")
+    dst = tmp_path / "mine.rtf"
+
+    assert convert_dictionary(str(src), str(dst)) == 2
+    assert "{\\*\\cxs TKOG}" in dst.read_text(encoding="utf-8")

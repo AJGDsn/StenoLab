@@ -537,7 +537,8 @@ def write_rtf_dictionary(entries, header: str | None = None) -> str:
     """
     lines = [(header or DEFAULT_HEADER).rstrip("\r\n")]
     for entry in entries:
-        body = plover_to_rtf(entry["english"])
+        # A JSON dictionary may hold null for a translation.
+        body = plover_to_rtf(entry["english"] or "")
         extra = entry.get("rtf_extra", "")
         lines.append("{\\*\\cxs %s}%s%s" % (entry["steno"], body, extra))
     return "\r\n".join(lines) + "\r\n}\r\n"
