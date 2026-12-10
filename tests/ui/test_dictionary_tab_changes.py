@@ -567,3 +567,27 @@ def test_replace_moves_on_to_the_next_match(root, tmp_path):
         dlg.destroy()
 
     assert sorted(e["english"] for e in tab.entries) == ["cats", "copycats", "dogcats"]
+
+
+def selected_pairs(tab):
+    return [(e["steno"], e["english"]) for e in tab._selected_entries()]
+
+
+def test_filtering_with_several_rows_selected_does_not_fail(root, tmp_path):
+    tab = make_tab(root, tmp_path, [(f"S{i}", f"w{i:02d}") for i in range(12)])
+    tab._select_rows([2, 3, 4, 5, 6])
+    tab.toggle_bookmark_selected()
+    tab.filter_bookmarked.set(True)
+    tab._apply_filters()            # the list gets shorter than the selection
+
+    assert shown(tab, "steno") == ["S2", "S3", "S4", "S5", "S6"]
+
+
+def test_deleting_a_block_of_rows_twice_does_not_fail(root, tmp_path):
+    tab = make_tab(root, tmp_path, [(f"S{i}", f"w{i:02d}") for i in range(12)])
+    for _press in range(2):
+        tab._select_rows([3, 4, 5, 6])
+        tab.delete_selected(confirm=False)
+
+    assert len(tab.entries) == 4
+    assert len(tab.sheet.get_sheet_data()) == 4

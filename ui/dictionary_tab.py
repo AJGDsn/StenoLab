@@ -1969,6 +1969,9 @@ class DictionaryTab(ttk.Frame):
             if prev_selected:
                 to_reselect = [i for i, s in enumerate(stenos) if s in prev_selected]
 
+        # Clear the selection while the old rows are still there: once the
+        # list is shorter than a selected row, the sheet fails clearing it.
+        self.sheet.deselect("all", redraw=False)
         self.sheet.set_sheet_data(
             rows, reset_highlights=True, redraw=False,
             reset_col_positions=reset_columns, reset_row_positions=True,
