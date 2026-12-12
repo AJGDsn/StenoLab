@@ -652,3 +652,36 @@ def test_only_one_edit_dialog_opens_for_a_tab(root, tmp_path):
     save_dialog(tab, english="cats")
     assert tab.entries[0]["english"] == "cats"
     assert not [w for w in tab.winfo_children() if isinstance(w, tk.Toplevel)]
+
+
+# --- Scrolling ------------------------------------------------------------------
+
+def touchpad_delta(dx, dy):
+    """Pack a scroll distance in pixels the way Tk 9 does for <TouchpadScroll>."""
+    return (dx << 16) | (dy & 0xFFFF)
+
+
+@pytest.mark.skipif(tk.TkVersion < 9.0, reason="Tk 8 has no <TouchpadScroll> event")
+def test_a_trackpad_swipe_scrolls_the_table(root, tmp_path):
+    # Tk 9 on the Mac sends trackpad and Magic Mouse scrolling as
+    # <TouchpadScroll>, not <MouseWheel>; tksheet only listens for the latter.
+    tab = make_tab(root, tmp_path, [(f"S-{i:04d}", f"word{i}") for i in range(500)])
+    tab.pack(fill="both", expand=True)
+    root.geometry("700x400")
+    root.deiconify()
+    root.update()
+    try:
+        table = tab.sheet.MT
+        for _ in range(10):
+            table.event_generate("<TouchpadScroll>", delta=touchpad_delta(0, -12), when="now")
+        root.update()
+        down = table.yview()[0]
+        assert down > 0, "swiping moves down the dictionary"
+
+        for _ in range(10):
+            table.event_generate("<TouchpadScroll>", delta=touchpad_delta(0, 12), when="now")
+        root.update()
+        assert table.yview()[0] < down, "swiping back moves back up"
+    finally:
+        tab.pack_forget()
+        root.withdraw()

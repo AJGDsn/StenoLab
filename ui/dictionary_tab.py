@@ -9,6 +9,7 @@ from collections import Counter
 from operator import itemgetter
 from tkinter import ttk, messagebox
 from datetime import datetime
+from types import SimpleNamespace
 
 from tksheet import Sheet
 
@@ -1020,6 +1021,35 @@ class DictionaryTab(ttk.Frame):
         self.sheet.MT.bind("<Return>",          self._on_enter,        add="+")
         self.sheet.MT.bind("<Control-e>",       self._on_ctrl_e,       add="+")
         self.sheet.MT.bind("<Delete>", lambda e: self.delete_selected(), add="+")
+
+        # Tk 9 on the Mac sends trackpad and Magic Mouse scrolling as
+        # <TouchpadScroll> (a distance in pixels), not <MouseWheel>, and
+        # tksheet only listens for <MouseWheel>.  Tk 8 has no such event.
+        self._touchpad_dy = 0
+        for canvas in (self.sheet.MT, self.sheet.RI, self.sheet.CH):
+            try:
+                canvas.bind("<TouchpadScroll>", self._on_touchpad_scroll, add="+")
+            except tk.TclError:
+                break
+
+    def _on_touchpad_scroll(self, event):
+        """Scroll the table by the distance the fingers moved: one tksheet
+        wheel step for each scroll unit's worth of pixels."""
+        low = event.delta & 0xFFFF
+        dy = low - 0x10000 if low >= 0x8000 else low
+        table = self.sheet.MT
+        increment = int(float(table.cget("yscrollincrement")))
+        # A canvas with no scroll increment scrolls a tenth of its height.
+        unit = increment if increment > 0 else max(1, table.winfo_height() // 10)
+        self._touchpad_dy -= dy
+        steps = int(self._touchpad_dy / unit)
+        if not steps:
+            return "break"
+        self._touchpad_dy -= steps * unit
+        wheel = SimpleNamespace(delta=-1 if steps > 0 else 1, num=0)
+        for _ in range(min(abs(steps), 50)):
+            table.mousewheel(wheel)
+        return "break"
 
     def _configure_tree_tags(self):
         """Apply sheet colours from the live palette.  Re-callable on theme
