@@ -17,6 +17,8 @@ def _contrast(a, b):
 
 def test_the_light_tables_stripes_stand_out_as_much_as_the_dark_ones():
     # The light stripe was #f7f9fb on white: drawn, but too faint to see.
+    # #eff2f6 (contrast 1.12) was still invisible on the owner's Mac screen.
     dark = _contrast(DARK["bg_panel"], DARK["bg_alt"])
     light = _contrast(LIGHT["bg_panel"], LIGHT["bg_alt"])
     assert light >= dark, f"light stripes {light:.3f} vs dark {dark:.3f}"
+    assert light >= 1.2, f"light stripes {light:.3f} are too faint to see"
