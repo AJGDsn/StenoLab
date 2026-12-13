@@ -64,7 +64,7 @@ LIGHT = {
     "bg_raised":                "#e8edf3",
     "bg_card":                  "#ffffff",
     "bg_card_alt":              "#eef3f8",
-    "bg_alt":                   "#f7f9fb",
+    "bg_alt":                   "#eff2f6",   # zebra alt row; fainter vanishes on white
     "fg":                       "#1f252c",
     "fg_dim":                   "#66717e",
     "accent":                   "#178f88",
