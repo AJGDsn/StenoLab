@@ -34,3 +34,9 @@ def redo_label(widget) -> str:
     """Redo is written Shift-Cmd-Z on a Mac and Ctrl+Y on the PC; both
     shortcuts work on both."""
     return label(widget, "z", shift=True) if is_mac(widget) else label(widget, "y")
+
+
+def delete_label(widget) -> str:
+    """Deleting the selected entries: ⌘⌫ on a Mac (whose delete key is
+    Backspace), Del on the PC."""
+    return "⌘⌫" if is_mac(widget) else "Del"

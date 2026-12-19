@@ -1022,6 +1022,11 @@ class DictionaryTab(ttk.Frame):
         self.sheet.MT.bind("<Return>",          self._on_enter,        add="+")
         shortcuts.bind(self.sheet.MT, "e", self._on_ctrl_e, add="+")
         self.sheet.MT.bind("<Delete>", lambda e: self.delete_selected(), add="+")
+        if shortcuts.is_mac(self):
+            # A Mac keyboard's delete key is Backspace; ⌘⌫ deletes, as in
+            # the Finder.  Plain Backspace stays with type-ahead.
+            self.sheet.MT.bind("<Command-BackSpace>",
+                               lambda e: (self.delete_selected(), "break")[1], add="+")
 
         # Tk 9 on the Mac sends trackpad and Magic Mouse scrolling as
         # <TouchpadScroll> (a distance in pixels), not <MouseWheel>, and

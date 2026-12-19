@@ -173,7 +173,7 @@ class StenoApp(tk.Tk):
         edit_menu.add_command(
             label="Delete Selected",
             command=self._delete_selected,
-            accelerator="Del",
+            accelerator=shortcuts.delete_label(self),
         )
         edit_menu.add_separator()
         edit_menu.add_command(
@@ -1213,6 +1213,11 @@ class StenoApp(tk.Tk):
         if active_tab is None or not hasattr(active_tab, "type_ahead"):
             return None
 
+        # On a Mac, Command shortcuts (Cmd-S, ⌘⌫) still carry their key; bit
+        # 0x8 is Command there.  Only on a Mac: on the PC it is Num Lock.
+        if event.state & shortcuts.COMMAND_STATE and shortcuts.is_mac(self):
+            return None
+
         # With the search panel closed there is no field to backspace in,
         # so Backspace edits the routed query too.
         if keysym == "BackSpace" and not (event.state & 0x0004):
@@ -1230,10 +1235,6 @@ class StenoApp(tk.Tk):
         # type-ahead whenever Num Lock was on.  A genuine Alt/Ctrl combo yields
         # an empty or non-printable char, which the isprintable() check rejects.
         if event.state & 0x0004:
-            return None
-        # On a Mac, Command shortcuts (Cmd-S) still carry their letter; bit
-        # 0x8 is Command there.  Only on a Mac: on the PC it is Num Lock.
-        if event.state & shortcuts.COMMAND_STATE and shortcuts.is_mac(self):
             return None
 
         char = event.char

@@ -196,3 +196,44 @@ def test_the_replace_all_question_names_the_mac_undo(root, tmp_path, monkeypatch
         dlg.destroy()
 
     assert asked and "⌘Z" in asked[0] and "Ctrl" not in asked[0]
+
+
+# --- Deleting entries -------------------------------------------------------------
+
+def test_command_backspace_is_not_taken_by_the_search_on_a_mac(root, monkeypatch):
+    monkeypatch.setattr(shortcuts, "is_mac", lambda widget: True)
+    typed = []
+    window = type_ahead_window(root, typed)
+    event = SimpleNamespace(keysym="BackSpace", char="\x08", state=0x8)
+
+    assert main.StenoApp._maybe_route_type_ahead(window, event) is None
+    assert typed == []
+
+
+def test_command_backspace_deletes_the_selected_entry_on_a_mac(root, tmp_path, monkeypatch):
+    # A Mac keyboard's delete key is Backspace; ⌘⌫ deletes, as in the Finder.
+    if not on_mac(root):
+        pytest.skip("only a Mac has a Command key")
+    from tkinter import messagebox
+    monkeypatch.setattr(messagebox, "askyesno", lambda *a, **k: True)
+    tab = make_tab(root, tmp_path, [("KAT", "cat"), ("TKOG", "dog")])
+    tab.pack(fill="both", expand=True)
+    root.deiconify()
+    root.update()
+    try:
+        tab._select_rows([0])
+        tab.sheet.MT.focus_force()
+        root.update()
+        tab.sheet.MT.event_generate("<Command-KeyPress-BackSpace>", when="now")
+        root.update()
+    finally:
+        tab.pack_forget()
+        root.withdraw()
+
+    assert [e["steno"] for e in tab.entries] == ["TKOG"]
+
+
+def test_the_delete_menu_names_the_mac_key(app):
+    if not on_mac(app):
+        pytest.skip("only a Mac has a Command key")
+    assert menu_accelerators(app)["Delete Selected"] == "⌘⌫"
