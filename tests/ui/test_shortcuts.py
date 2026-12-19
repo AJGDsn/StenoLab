@@ -134,3 +134,65 @@ def test_command_e_on_the_table_opens_one_edit_dialog(root, tmp_path):
         tab.pack_forget()
         root.withdraw()
 
+
+
+def test_shortcut_labels_follow_the_platform(root, monkeypatch):
+    monkeypatch.setattr(shortcuts, "is_mac", lambda widget: True)
+    assert shortcuts.label(root, "s") == "⌘S"
+    assert shortcuts.label(root, "z", shift=True) == "⇧⌘Z"
+    monkeypatch.setattr(shortcuts, "is_mac", lambda widget: False)
+    assert shortcuts.label(root, "s") == "Ctrl+S"
+    assert shortcuts.label(root, "z", shift=True) == "Ctrl+Shift+Z"
+
+
+@pytest.fixture
+def app(tmp_path, monkeypatch):
+    """The real main window, on scratch settings, notes and backups."""
+    monkeypatch.setattr(backup_store, "LEGACY_BACKUP_ROOT", str(tmp_path / "legacy-backups"))
+    window = main.StenoApp()
+    window.withdraw()
+    window.update()
+    yield window
+    window.destroy()
+
+
+def menu_accelerators(app):
+    shown = {}
+    for title, menu, _label in app.menubar._items:
+        for i in range(menu.index("end") + 1):
+            if menu.type(i) == "command" and menu.entrycget(i, "accelerator"):
+                shown[menu.entrycget(i, "label")] = menu.entrycget(i, "accelerator")
+    return shown
+
+
+def test_menus_and_toolbar_name_the_mac_shortcuts(app):
+    if not on_mac(app):
+        pytest.skip("only a Mac has a Command key")
+    shown = menu_accelerators(app)
+    assert shown["Save Dictionary"] == "⌘S"
+    assert shown["Redo"] == "⇧⌘Z"
+    assert not [a for a in shown.values() if "Ctrl" in a], shown
+    tips = {key: tip.text for key, tip in app.toolbar.tooltips.items()}
+    assert tips["save"] == "Save Dictionary  (⌘S)"
+    assert tips["redo"] == "Redo  (⇧⌘Z)"
+    assert not [t for t in tips.values() if "Ctrl" in t], tips
+
+
+def test_the_replace_all_question_names_the_mac_undo(root, tmp_path, monkeypatch):
+    if not on_mac(root):
+        pytest.skip("only a Mac has a Command key")
+    from tkinter import messagebox
+    from ui.find_replace_dialog import FindReplaceDialog
+    asked = []
+    monkeypatch.setattr(messagebox, "askyesno", lambda title, text, **k: asked.append(text) or False)
+    tab = make_tab(root, tmp_path, [("KAT", "cat")])
+    dlg = FindReplaceDialog(root, lambda: tab)
+    try:
+        dlg.field_var.set("Steno")
+        dlg.find_var.set("KAT")
+        dlg.replace_var.set("KAT/-S")
+        dlg._replace_all()
+    finally:
+        dlg.destroy()
+
+    assert asked and "⌘Z" in asked[0] and "Ctrl" not in asked[0]

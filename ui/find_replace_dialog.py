@@ -8,6 +8,7 @@ from datetime import date
 
 from logic.metadata_store import default_metadata, merge_metadata
 
+from ui import shortcuts
 from ui.theme import C
 
 
@@ -262,7 +263,7 @@ class FindReplaceDialog(tk.Toplevel):
         proceed = messagebox.askyesno(
             "Replace All",
             f"Replace matches in {n:,} entr{'y' if n == 1 else 'ies'}?\n\n"
-            f"You can undo this with Ctrl+Z.",
+            f"You can undo this with {shortcuts.label(self, 'z')}.",
             parent=self,
         )
         if not proceed:

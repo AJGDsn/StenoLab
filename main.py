@@ -126,12 +126,12 @@ class StenoApp(tk.Tk):
         file_menu.add_command(
             label="Open Dictionary...",
             command=self._open_dictionary,
-            accelerator="Ctrl+O",
+            accelerator=shortcuts.label(self, "o"),
         )
         file_menu.add_command(
             label="Save Dictionary",
             command=self._save_current_dictionary,
-            accelerator="Ctrl+S",
+            accelerator=shortcuts.label(self, "s"),
         )
         file_menu.add_separator()
         file_menu.add_command(
@@ -152,23 +152,23 @@ class StenoApp(tk.Tk):
         edit_menu.add_command(
             label="Undo",
             command=self._undo,
-            accelerator="Ctrl+Z",
+            accelerator=shortcuts.label(self, "z"),
         )
         edit_menu.add_command(
             label="Redo",
             command=self._redo,
-            accelerator="Ctrl+Y",
+            accelerator=shortcuts.redo_label(self),
         )
         edit_menu.add_separator()
         edit_menu.add_command(
             label="Add Entry",
             command=self._open_add_entry_dialog,
-            accelerator="Ctrl+N",
+            accelerator=shortcuts.label(self, "n"),
         )
         edit_menu.add_command(
             label="Edit Entry",
             command=self._open_edit_entry_dialog,
-            accelerator="Ctrl+E",
+            accelerator=shortcuts.label(self, "e"),
         )
         edit_menu.add_command(
             label="Delete Selected",
@@ -179,7 +179,7 @@ class StenoApp(tk.Tk):
         edit_menu.add_command(
             label="Toggle Bookmark",
             command=self._toggle_bookmark,
-            accelerator="Ctrl+B",
+            accelerator=shortcuts.label(self, "b"),
         )
         menus.append(("Edit", edit_menu))
 

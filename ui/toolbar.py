@@ -18,25 +18,29 @@ stand in if that font is missing.
 import tkinter as tk
 from tkinter import ttk
 
+from ui import shortcuts
 from ui.theme import icon_font_family
 from ui.tooltip import Tooltip
 
 
-# (icon-font glyph, fallback glyph, callback_key, tooltip,
-#  [optional attr_name to expose on toolbar])
+# (icon-font glyph, fallback glyph, callback_key, tooltip, shortcut key,
+#  [optional attr_name to expose on toolbar]).  The tooltip adds the
+#  shortcut as the platform writes it: ⌘S on a Mac, Ctrl+S on the PC.
+REDO = object()   # Shift-Cmd-Z on a Mac, Ctrl+Y on the PC
+
 _FILE_GROUP = [
-    ("", "📂", "open", "Open Dictionary  (Ctrl+O)", None),        # FolderOpen
-    ("", "💾", "save", "Save Dictionary  (Ctrl+S)", "_save_btn"),  # Save
+    ("", "📂", "open", "Open Dictionary", "o", None),  # FolderOpen
+    ("", "💾", "save", "Save Dictionary", "s", "_save_btn"),  # Save
 ]
 _ACTION_GROUP = [
-    ("", "＋", "add",       "Add Entry  (Ctrl+N)",       None),     # Add
-    ("", "✎",  "edit",      "Edit Entry  (Ctrl+E)",      None),     # Edit
-    ("", "⌕",  "find",      "Find & Replace  (Ctrl+F)",  None),     # Search
-    ("", "★",  "bookmarks", "Toggle Bookmark  (Ctrl+B)", None),     # FavoriteStar
+    ("", "＋", "add", "Add Entry", "n", None),  # Add
+    ("", "✎", "edit", "Edit Entry", "e", None),  # Edit
+    ("", "⌕", "find", "Find & Replace", "f", None),  # Search
+    ("", "★", "bookmarks", "Toggle Bookmark", "b", None),  # FavoriteStar
 ]
 _HISTORY_GROUP = [
-    ("", "↶", "undo", "Undo  (Ctrl+Z)", "_undo_btn"),               # Undo
-    ("", "↷", "redo", "Redo  (Ctrl+Y)", "_redo_btn"),               # Redo
+    ("", "↶", "undo", "Undo", "z", "_undo_btn"),  # Undo
+    ("", "↷", "redo", "Redo", REDO, "_redo_btn"),  # Redo
 ]
 
 
@@ -44,6 +48,7 @@ class Toolbar(ttk.Frame):
     def __init__(self, parent, callbacks=None):
         super().__init__(parent, style="Toolbar.TFrame", padding=(0, 0))
         self.callbacks = callbacks or {}
+        self.tooltips = {}
         self._build()
 
     def _build(self):
@@ -58,7 +63,7 @@ class Toolbar(ttk.Frame):
         group = ttk.Frame(self, style="ToolbarGroup.TFrame")
         group.pack(side=side, padx=(0 if first else 0, 0))
         use_icon_font = icon_font_family() != "Segoe UI Symbol"
-        for i, (glyph, fallback, key, tip, attr) in enumerate(definitions):
+        for i, (glyph, fallback, key, name, shortcut, attr) in enumerate(definitions):
             btn = ttk.Button(
                 group,
                 text=glyph if use_icon_font else fallback,
@@ -67,7 +72,9 @@ class Toolbar(ttk.Frame):
                 takefocus=False,
             )
             btn.pack(side=tk.LEFT, padx=(0 if i == 0 else 1, 0))
-            Tooltip(btn, tip)
+            keys = (shortcuts.redo_label(self) if shortcut is REDO
+                    else shortcuts.label(self, shortcut))
+            self.tooltips[key] = Tooltip(btn, f"{name}  ({keys})")
             if attr:
                 setattr(self, attr, btn)
                 # Save / Undo / Redo all start disabled — main.py drives them.

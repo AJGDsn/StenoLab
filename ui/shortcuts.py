@@ -28,3 +28,9 @@ def label(widget, key, *, shift=False) -> str:
     if is_mac(widget):
         return ("⇧" if shift else "") + "⌘" + key.upper()
     return "Ctrl+" + ("Shift+" if shift else "") + key.upper()
+
+
+def redo_label(widget) -> str:
+    """Redo is written Shift-Cmd-Z on a Mac and Ctrl+Y on the PC; both
+    shortcuts work on both."""
+    return label(widget, "z", shift=True) if is_mac(widget) else label(widget, "y")
