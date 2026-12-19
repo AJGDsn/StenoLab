@@ -170,7 +170,7 @@ The window has five horizontal regions, top to bottom: the menu bar, the toolbar
 
 ## Menu bar
 
-Standard menus: File, Edit, Tools, View, and Help. The menu bar follows the light or dark theme. Click a title, or press Alt with its underlined first letter (Alt+F, Alt+E, Alt+T, Alt+V, Alt+H), to open a menu. Every command has a keyboard shortcut where one is meaningful; see Section 11 for the full list. **Help → User Manual** opens this manual in your default web browser.
+Standard menus: File, Edit, Tools, View, and Help. On the PC the menu bar sits inside the window and follows the light or dark theme; click a title, or press Alt with its underlined first letter (Alt+F, Alt+E, Alt+T, Alt+V, Alt+H), to open a menu. On a Mac the menus are in the menu bar at the top of the screen, as in any Mac app, with the StenoLab menu (About, Quit StenoLab) first and macOS's own Window menu before Help; they follow macOS's light or dark mode. Every command has a keyboard shortcut where one is meaningful; see Section 11 for the full list. This manual writes shortcuts the PC way (Ctrl+S); on a Mac press ⌘ (Command) instead of Ctrl (⌘S). **Help → User Manual** opens this manual in your default web browser.
 
 ## Toolbar
 
@@ -248,7 +248,7 @@ Saving writes only the steno-to-translation mapping. Per-entry metadata (dates, 
 
 File → Close Dictionary closes the active tab. If the tab has unsaved changes (the dot indicator is showing), StenoLab asks whether to save them, discard them, or cancel and keep the tab open.
 
-Closing the application — File → Exit, or the window close button — follows the same logic but considers all open tabs at once. If several have unsaved changes a single dialog lists them with checkboxes, defaulting to all ticked, so you can save the ones you want and discard the rest in one step. Tabs with no unsaved changes never appear in the dialog; their files are already in sync with disk.
+Closing the application — File → Exit (on a Mac, Quit StenoLab or ⌘Q), or the window close button — follows the same logic but considers all open tabs at once. If several have unsaved changes a single dialog lists them with checkboxes, defaulting to all ticked, so you can save the ones you want and discard the rest in one step. Tabs with no unsaved changes never appear in the dialog; their files are already in sync with disk.
 
 Metadata edits (Brief flag, Comments, etc.) are saved together with the dictionary, so saving keeps both and discarding drops both. This keeps a dictionary and its metadata in step: renaming a steno and then discarding can't lose that entry's comments.
 
@@ -413,7 +413,7 @@ StenoLab filters as you type, with no Search button to press. Each keystroke upd
 
 More unusually: keystrokes received while the application has focus but no input field is selected are routed automatically to the Text search. If the Search & Filters panel is open, the Text field takes the keystroke; if it is closed, it stays closed and the text you type appears as a search chip in the panel's header. Backspace removes the last character in that case. So the workflow "open the program, type the word you're looking for, see results" works without any prior clicks. The character is treated as Begins-With text, the most common search reflex.
 
-Type-ahead routing skips when an input field is already focused (so typing in the Find & Replace dialog or an Edit dialog works normally), when modifier keys are held (Ctrl, Alt), and on navigation keys (arrows, Page Up, Home), function keys (F1–F12), and editing keys (Delete, Enter, Escape, and Backspace while the panel is open).
+Type-ahead routing skips when an input field is already focused (so typing in the Find & Replace dialog or an Edit dialog works normally), when modifier keys are held (Ctrl, Alt, and ⌘ on a Mac), and on navigation keys (arrows, Page Up, Home), function keys (F1–F12), and editing keys (Delete, Enter, Escape, and Backspace while the panel is open).
 
 Steno-axis searches are not reachable through type-ahead. To search by stroke, click into the Steno field first; the program assumes that someone already thinking in steno will know to do this.
 
@@ -616,28 +616,29 @@ These elements deliberately reset between sessions:
 
 # 11\. Keyboard Shortcuts
 
-All keyboard shortcuts available throughout the application:
+All keyboard shortcuts available throughout the application. On a Mac the Ctrl shortcuts work too, but the Mac ones are the usual habit.
 
-|     |     |     |
-| --- | --- | --- |
-| Shortcut | Action | Where it works |
-| Ctrl+O | Open Dictionary | Anywhere |
-| Ctrl+S | Save active dictionary | Anywhere |
-| Ctrl+N | Add Entry | Anywhere |
-| Ctrl+E | Edit selected entry | Anywhere |
-| Ctrl+B | Toggle bookmark on selection | Anywhere |
-| Ctrl+F | Open Find & Replace | Anywhere |
-| Delete | Delete selected entries | In the dictionary table |
-| Enter | Edit selected entry | In the dictionary table |
-| Double-click | Edit clicked entry | In the dictionary table |
-| Right-click | Open context menu | In the dictionary table |
-| Enter | Find Next | In the Find & Replace dialog |
-| Shift+Enter | Find Previous | In the Find & Replace dialog |
-| Escape | Close Find & Replace | In the Find & Replace dialog |
-| Alt+F / E / T / V / H | Open the File, Edit, Tools, View or Help menu | Main window |
-| Ctrl+Z | Undo | Anywhere |
-| Ctrl+Y / Ctrl+Shift+Z | Redo | Anywhere |
-| Any letter / digit | Begin Text search (type-ahead) | When no input field is focused |
+|     |     |     |     |
+| --- | --- | --- | --- |
+| PC | Mac | Action | Where it works |
+| Ctrl+O | ⌘O | Open Dictionary | Anywhere |
+| Ctrl+S | ⌘S | Save active dictionary | Anywhere |
+| Ctrl+N | ⌘N | Add Entry | Anywhere |
+| Ctrl+E | ⌘E | Edit selected entry | Anywhere |
+| Ctrl+B | ⌘B | Toggle bookmark on selection | Anywhere |
+| Ctrl+F | ⌘F | Open Find & Replace | Anywhere |
+| Delete | ⌘⌫ (or fn+⌫) | Delete selected entries | In the dictionary table |
+| Enter | Return | Edit selected entry | In the dictionary table |
+| Double-click | Double-click | Edit clicked entry | In the dictionary table |
+| Right-click | Right-click (two-finger click) | Open context menu | In the dictionary table |
+| Enter | Return | Find Next | In the Find & Replace dialog |
+| Shift+Enter | Shift+Return | Find Previous | In the Find & Replace dialog |
+| Escape | Escape | Close Find & Replace | In the Find & Replace dialog |
+| Alt+F / E / T / V / H | — | Open the File, Edit, Tools, View or Help menu | Main window |
+| Ctrl+Z | ⌘Z | Undo | Anywhere |
+| Ctrl+Y / Ctrl+Shift+Z | ⇧⌘Z / ⌘Y | Redo | Anywhere |
+| — | ⌘Q | Quit (asks about unsaved changes) | Anywhere |
+| Any letter / digit | Any letter / digit | Begin Text search (type-ahead) | When no input field is focused |
 
 # 12\. Files and Storage (Appendix)
 
