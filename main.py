@@ -119,19 +119,25 @@ class StenoApp(tk.Tk):
     # Menu bar
     # ------------------------------------------------------------
     def _create_menu(self):
-        menus = []   # (title, menu) for the themed MenuBar
+        menus = []   # (title, menu), for whichever bar shows them
+        # On a Mac the menus go in the screen's own menu bar, which follows
+        # macOS light and dark mode by itself.  Elsewhere they sit in a
+        # themed bar inside the window (see below).
+        mac = shortcuts.is_mac(self)
+        bar = tk.Menu(self, tearoff=0) if mac else None
+        holder = bar if mac else self   # a Mac menu bar's menus are its children
 
         # ── File ──────────────────────────────────────────────────
-        file_menu = tk.Menu(self, tearoff=0)
+        file_menu = tk.Menu(holder, tearoff=0)
         file_menu.add_command(
             label="Open Dictionary...",
             command=self._open_dictionary,
-            accelerator=shortcuts.label(self, "o"),
+            accelerator=shortcuts.menu_label(self, "o"),
         )
         file_menu.add_command(
             label="Save Dictionary",
             command=self._save_current_dictionary,
-            accelerator=shortcuts.label(self, "s"),
+            accelerator=shortcuts.menu_label(self, "s"),
         )
         file_menu.add_separator()
         file_menu.add_command(
@@ -143,48 +149,49 @@ class StenoApp(tk.Tk):
             label="Close Dictionary",
             command=self._close_current_dictionary,
         )
-        file_menu.add_separator()
-        file_menu.add_command(label="Exit", command=self._on_close)
+        if not mac:   # a Mac has Quit StenoLab (⌘Q) in the StenoLab menu
+            file_menu.add_separator()
+            file_menu.add_command(label="Exit", command=self._on_close)
         menus.append(("File", file_menu))
 
         # ── Edit ──────────────────────────────────────────────────
-        edit_menu = tk.Menu(self, tearoff=0)
+        edit_menu = tk.Menu(holder, tearoff=0)
         edit_menu.add_command(
             label="Undo",
             command=self._undo,
-            accelerator=shortcuts.label(self, "z"),
+            accelerator=shortcuts.menu_label(self, "z"),
         )
         edit_menu.add_command(
             label="Redo",
             command=self._redo,
-            accelerator=shortcuts.redo_label(self),
+            accelerator=shortcuts.redo_label(self, menu=True),
         )
         edit_menu.add_separator()
         edit_menu.add_command(
             label="Add Entry",
             command=self._open_add_entry_dialog,
-            accelerator=shortcuts.label(self, "n"),
+            accelerator=shortcuts.menu_label(self, "n"),
         )
         edit_menu.add_command(
             label="Edit Entry",
             command=self._open_edit_entry_dialog,
-            accelerator=shortcuts.label(self, "e"),
+            accelerator=shortcuts.menu_label(self, "e"),
         )
         edit_menu.add_command(
             label="Delete Selected",
             command=self._delete_selected,
-            accelerator=shortcuts.delete_label(self),
+            accelerator=shortcuts.delete_label(self, menu=True),
         )
         edit_menu.add_separator()
         edit_menu.add_command(
             label="Toggle Bookmark",
             command=self._toggle_bookmark,
-            accelerator=shortcuts.label(self, "b"),
+            accelerator=shortcuts.menu_label(self, "b"),
         )
         menus.append(("Edit", edit_menu))
 
         # ── Tools ─────────────────────────────────────────────────
-        tools_menu = tk.Menu(self, tearoff=0)
+        tools_menu = tk.Menu(holder, tearoff=0)
         tools_menu.add_command(
             label="Restore Backup...",
             command=self._restore_backup,
@@ -225,7 +232,7 @@ class StenoApp(tk.Tk):
         menus.append(("Tools", tools_menu))
 
         # ── View ──────────────────────────────────────────────────
-        view_menu = tk.Menu(self, tearoff=0)
+        view_menu = tk.Menu(holder, tearoff=0)
         # A radio pair, so exactly one of Light / Dark is always ticked.
         for label, mode in (("Light", "light"), ("Dark", "dark")):
             view_menu.add_radiobutton(
@@ -237,18 +244,30 @@ class StenoApp(tk.Tk):
         menus.append(("View", view_menu))
 
         # ── Help ──────────────────────────────────────────────────
-        help_menu = tk.Menu(self, tearoff=0)
+        # Named "help" so macOS adds its search box to it.
+        help_menu = tk.Menu(holder, tearoff=0, **({"name": "help"} if mac else {}))
         help_menu.add_command(
             label="User Manual",
             command=self._open_user_manual,
         )
         menus.append(("Help", help_menu))
+        self.menus = menus
 
-        # A themed bar instead of the native Windows one, which ignores the
-        # theme and stays white in dark mode.
-        self.menubar = MenuBar(self, menus)
-        self.menubar.pack(fill=tk.X, side=tk.TOP)
-        self.menubar.bind_alt_keys(self)
+        if mac:
+            for title, menu in menus:
+                if title == "Help":
+                    # macOS fills the Window menu (Minimize, Zoom, the open
+                    # windows); it goes before Help, as in every Mac app.
+                    bar.add_cascade(label="Window", menu=tk.Menu(bar, name="window"))
+                bar.add_cascade(label=title, menu=menu)
+            self.configure(menu=bar)
+            self.menubar = None
+        else:
+            # A themed bar instead of the native Windows one, which ignores
+            # the theme and stays white in dark mode.
+            self.menubar = MenuBar(self, menus)
+            self.menubar.pack(fill=tk.X, side=tk.TOP)
+            self.menubar.bind_alt_keys(self)
 
         self._bind_shortcuts()
         self.bind("<F3>", lambda e: self._find_next_global())

@@ -158,7 +158,7 @@ def app(tmp_path, monkeypatch):
 
 def menu_accelerators(app):
     shown = {}
-    for title, menu, _label in app.menubar._items:
+    for title, menu in app.menus:
         for i in range(menu.index("end") + 1):
             if menu.type(i) == "command" and menu.entrycget(i, "accelerator"):
                 shown[menu.entrycget(i, "label")] = menu.entrycget(i, "accelerator")
@@ -168,9 +168,10 @@ def menu_accelerators(app):
 def test_menus_and_toolbar_name_the_mac_shortcuts(app):
     if not on_mac(app):
         pytest.skip("only a Mac has a Command key")
+    # Native Mac menus read "Command-S" and draw it as ⌘S.
     shown = menu_accelerators(app)
-    assert shown["Save Dictionary"] == "⌘S"
-    assert shown["Redo"] == "⇧⌘Z"
+    assert shown["Save Dictionary"] == "Command-S"
+    assert shown["Redo"] == "Shift-Command-Z"
     assert not [a for a in shown.values() if "Ctrl" in a], shown
     tips = {key: tip.text for key, tip in app.toolbar.tooltips.items()}
     assert tips["save"] == "Save Dictionary  (⌘S)"
@@ -236,4 +237,42 @@ def test_command_backspace_deletes_the_selected_entry_on_a_mac(root, tmp_path, m
 def test_the_delete_menu_names_the_mac_key(app):
     if not on_mac(app):
         pytest.skip("only a Mac has a Command key")
-    assert menu_accelerators(app)["Delete Selected"] == "⌘⌫"
+    assert menu_accelerators(app)["Delete Selected"] == "Command-Backspace"
+
+
+
+# --- Menu bar ---------------------------------------------------------------------
+
+def menu_titles(bar):
+    return [bar.entrycget(i, "label") for i in range(bar.index("end") + 1)
+            if bar.type(i) == "cascade"]
+
+
+def test_a_mac_gets_the_menus_at_the_top_of_the_screen(app):
+    if not on_mac(app):
+        pytest.skip("only a Mac has a screen-wide menu bar")
+    bar = app.nametowidget(app["menu"])
+    assert menu_titles(bar) == ["File", "Edit", "Tools", "View", "Window", "Help"]
+    assert not getattr(app, "menubar", None), "no second menu bar inside the window"
+    help_menu = bar.entrycget(bar.index("Help"), "menu")
+    assert help_menu.endswith(".help"), "macOS adds its search box to this one"
+    file_menu = dict(app.menus)["File"]
+    labels = [file_menu.entrycget(i, "label") for i in range(file_menu.index("end") + 1)
+              if file_menu.type(i) == "command"]
+    assert "Exit" not in labels, "Quit StenoLab is in the StenoLab menu"
+
+
+def test_the_pc_keeps_its_menus_inside_the_window(tmp_path, monkeypatch):
+    monkeypatch.setattr(shortcuts, "is_mac", lambda widget: False)
+    monkeypatch.setattr(backup_store, "LEGACY_BACKUP_ROOT", str(tmp_path / "legacy-backups"))
+    window = main.StenoApp()
+    try:
+        window.withdraw()
+        window.update()
+        assert window["menu"] == ""
+        assert [title for title, _menu, _label in window.menubar._items] == \
+            ["File", "Edit", "Tools", "View", "Help"]
+        assert menu_accelerators(window)["Save Dictionary"] == "Ctrl+S"
+        assert menu_accelerators(window)["Delete Selected"] == "Del"
+    finally:
+        window.destroy()

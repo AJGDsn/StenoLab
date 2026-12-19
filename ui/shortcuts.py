@@ -30,13 +30,24 @@ def label(widget, key, *, shift=False) -> str:
     return "Ctrl+" + ("Shift+" if shift else "") + key.upper()
 
 
-def redo_label(widget) -> str:
+def menu_label(widget, key, *, shift=False) -> str:
+    """A shortcut as a menu's accelerator.  A Mac's native menus read
+    "Command-S" and draw it as ⌘S themselves; given "⌘S" they show it wrong."""
+    if is_mac(widget):
+        return ("Shift-" if shift else "") + "Command-" + key.upper()
+    return label(widget, key, shift=shift)
+
+
+def redo_label(widget, *, menu=False) -> str:
     """Redo is written Shift-Cmd-Z on a Mac and Ctrl+Y on the PC; both
     shortcuts work on both."""
-    return label(widget, "z", shift=True) if is_mac(widget) else label(widget, "y")
+    write = menu_label if menu else label
+    return write(widget, "z", shift=True) if is_mac(widget) else write(widget, "y")
 
 
-def delete_label(widget) -> str:
+def delete_label(widget, *, menu=False) -> str:
     """Deleting the selected entries: ⌘⌫ on a Mac (whose delete key is
     Backspace), Del on the PC."""
-    return "⌘⌫" if is_mac(widget) else "Del"
+    if not is_mac(widget):
+        return "Del"
+    return "Command-Backspace" if menu else "⌘⌫"
