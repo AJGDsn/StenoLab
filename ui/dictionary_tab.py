@@ -21,7 +21,7 @@ from logic.dictionary_writer import write_dictionary
 from logic.undo_stack import UndoStack
 from ui import shortcuts
 from ui.searchbar import SearchBar
-from ui.theme import C
+from ui.theme import C, ui_font
 from ui.tooltip import HoverTooltip, Tooltip
 
 
@@ -991,8 +991,8 @@ class DictionaryTab(ttk.Frame):
             data=[],
             theme="dark",
             show_row_index=False,
-            header_font=("Segoe UI", 10, "bold"),
-            font=("Segoe UI", 10, "normal"),
+            header_font=ui_font(10, "bold"),
+            font=ui_font(10),
             default_column_width=120,
             alternate_color=C["bg_alt"],
             outline_thickness=0,
@@ -2174,7 +2174,7 @@ class DictionaryTab(ttk.Frame):
         con.pack(fill=tk.BOTH, expand=True)
 
         ttk.Label(con, text="Add Entry" if is_new else "Edit Entry",
-                  font=("Segoe UI", 12, "bold")).grid(
+                  font=ui_font(12, "bold")).grid(
             row=0, column=0, columnspan=2, sticky="w", pady=(0, 8))
 
         ttk.Label(con, text="Steno:").grid(row=1, column=0, sticky="e", padx=(0, 8), pady=4)
@@ -2191,7 +2191,7 @@ class DictionaryTab(ttk.Frame):
         steno_error = ttk.Label(
             con, textvariable=steno_error_var,
             foreground=C["conflict_fg"], wraplength=320,
-            font=("Segoe UI", 9, "bold"),
+            font=ui_font(9, "bold"),
         )
         steno_error.grid(row=2, column=1, sticky="w", pady=(0, 2))
 
@@ -2245,7 +2245,7 @@ class DictionaryTab(ttk.Frame):
         ttk.Label(con, text="Comments:").grid(row=5, column=0, sticky="ne", padx=(0, 8), pady=(4, 2))
         cf = ttk.Frame(con)
         cf.grid(row=5, column=1, sticky="nsew", pady=(4, 2))
-        ct = tk.Text(cf, height=4, wrap="word", borderwidth=1, relief="solid", font=("Segoe UI", 9))
+        ct = tk.Text(cf, height=4, wrap="word", borderwidth=1, relief="solid", font=ui_font(9))
         ct.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
         csb = ttk.Scrollbar(cf, orient=tk.VERTICAL, command=ct.yview)
         csb.pack(side=tk.RIGHT, fill=tk.Y)

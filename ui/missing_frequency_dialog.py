@@ -13,7 +13,7 @@ from datetime import date
 from logic.settings_store import load_settings, save_settings
 from logic.steno_validator import validate_steno
 from logic.metadata_store import default_metadata, merge_metadata
-from ui.theme import C
+from ui.theme import C, ui_font
 
 
 IGNORED_WORDS_KEY = "ignored_frequency_words"
@@ -74,7 +74,7 @@ class MissingFrequencyDialog(tk.Toplevel):
             summary += f" ({possible_count:,} possibly covered)"
         if self._omitted_count:
             summary += f" ({self._omitted_count:,} lower-frequency words hidden)"
-        ttk.Label(top, text=summary, font=("Segoe UI", 10, "bold")).grid(
+        ttk.Label(top, text=summary, font=ui_font(10, "bold")).grid(
             row=0, column=0, sticky="w"
         )
         ttk.Label(
@@ -131,7 +131,7 @@ class MissingFrequencyDialog(tk.Toplevel):
         editor.columnconfigure(3, weight=1)
 
         ttk.Label(editor, text="Word").grid(row=0, column=0, sticky="w")
-        ttk.Label(editor, textvariable=self._word_var, font=("Segoe UI", 10, "bold")).grid(
+        ttk.Label(editor, textvariable=self._word_var, font=ui_font(10, "bold")).grid(
             row=1, column=0, sticky="w", padx=(0, 18)
         )
         ttk.Label(editor, text="Frequency").grid(row=0, column=1, sticky="w")
@@ -394,7 +394,7 @@ class IgnoredFrequencyWordsDialog(tk.Toplevel):
         outer.rowconfigure(1, weight=1)
         outer.columnconfigure(0, weight=1)
 
-        ttk.Label(outer, text="Ignored frequency words", font=("Segoe UI", 10, "bold")).grid(
+        ttk.Label(outer, text="Ignored frequency words", font=ui_font(10, "bold")).grid(
             row=0, column=0, sticky="w", pady=(0, 8)
         )
 
@@ -413,7 +413,7 @@ class IgnoredFrequencyWordsDialog(tk.Toplevel):
             borderwidth=0,
             highlightthickness=1,
             highlightbackground=C["border"],
-            font=("Segoe UI", 10),
+            font=ui_font(10),
         )
         self.listbox.grid(row=0, column=0, sticky="nsew")
         ysb = ttk.Scrollbar(frame, orient=tk.VERTICAL, command=self.listbox.yview)

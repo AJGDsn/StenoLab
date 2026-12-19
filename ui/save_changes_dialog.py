@@ -14,7 +14,7 @@ import os
 import tkinter as tk
 from tkinter import ttk
 
-from ui.theme import C
+from ui.theme import C, ui_font
 
 
 # Result codes
@@ -89,7 +89,7 @@ class SaveChangesDialog(tk.Toplevel):
                        "ones you want to save:")
 
         ttk.Label(outer, text=heading,
-                  font=("Segoe UI", 11, "bold")).pack(anchor="w", pady=(0, 6))
+                  font=ui_font(11, "bold")).pack(anchor="w", pady=(0, 6))
         ttk.Label(outer, text=body, wraplength=420).pack(
             anchor="w", pady=(0, 10))
 

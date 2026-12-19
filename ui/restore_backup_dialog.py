@@ -18,7 +18,7 @@ import tkinter as tk
 from tkinter import ttk
 from datetime import datetime
 
-from ui.theme import C
+from ui.theme import C, ui_font
 from logic.backup_store import list_backups
 from logic.rtf_dictionary import decode_rtf_bytes, is_rtf_path
 
@@ -56,7 +56,7 @@ class RestoreBackupDialog(tk.Toplevel):
         ttk.Label(
             outer,
             text=f"Restore a previous version of {self.dict_basename}",
-            font=("Segoe UI", 11, "bold"),
+            font=ui_font(11, "bold"),
         ).pack(anchor="w", pady=(0, 4))
 
         if not self.backups:

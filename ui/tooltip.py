@@ -1,6 +1,6 @@
 # ui/tooltip.py
 import tkinter as tk
-from ui.theme import C
+from ui.theme import C, ui_font
 
 
 class Tooltip:
@@ -58,7 +58,7 @@ class Tooltip:
             foreground=C["fg"],
             relief="flat",
             borderwidth=0,
-            font=("Segoe UI", 9),
+            font=ui_font(9),
             padx=9,
             pady=5,
         ).pack(padx=1, pady=1)

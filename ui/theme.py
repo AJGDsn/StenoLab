@@ -16,9 +16,28 @@ Public API:
     apply_theme(root, mode)            switch palette at runtime
     set_titlebar_dark(window, dark)    Windows DWM dark title bar (no-op elsewhere)
     refresh_theme_recursive(root)      walk widget tree calling refresh_theme()
+    ui_font(size, weight)              the app's text font at a given size
 """
+import sys
 import tkinter as tk
 from tkinter import ttk
+
+
+# ---------------------------------------------------------------------------
+# Text font
+# ---------------------------------------------------------------------------
+MAC = sys.platform == "darwin"
+
+# Segoe UI is Windows' own; a Mac has none, so it gets its system font.
+# Sizes need no change: Tk 9 scales points the same way on both, so 10 is
+# the Mac's standard 13-pixel text, as it is Windows' standard text.
+_MAC_FONT = ".AppleSystemUIFont"
+_PC_FONT = "Segoe UI"
+
+
+def ui_font(size: int, weight: str = "normal") -> tuple:
+    """The app's text font: Segoe UI on the PC, the system font on a Mac."""
+    return (_MAC_FONT if MAC else _PC_FONT, size, weight)
 
 
 # ---------------------------------------------------------------------------
@@ -159,7 +178,7 @@ def apply_theme(root: tk.Tk, mode: str):
     root.option_add("*TCombobox*Listbox.foreground",       C["fg"])
     root.option_add("*TCombobox*Listbox.selectBackground", C["accent"])
     root.option_add("*TCombobox*Listbox.selectForeground", "white")
-    root.option_add("*TCombobox*Listbox.font",             '"Segoe UI" 10')
+    root.option_add("*TCombobox*Listbox.font",             "{%s} %d" % ui_font(10)[:2])
 
     style_menus(root)
 
@@ -231,38 +250,38 @@ def _configure_styles(style: ttk.Style):
     style.configure("TLabel",
                     background=C["bg_panel"],
                     foreground=C["fg"],
-                    font=("Segoe UI", 10))
+                    font=ui_font(10))
 
     style.configure("AppShell.TFrame",
                     background=C["bg"])
     style.configure("Muted.TLabel",
                     background=C["bg_panel"],
                     foreground=C["fg_dim"],
-                    font=("Segoe UI", 9))
+                    font=ui_font(9))
     style.configure("Disclosure.TLabel",
                     background=C["bg_panel"],
                     foreground=C["fg"],
-                    font=("Segoe UI", 10, "bold"))
+                    font=ui_font(10, "bold"))
     style.configure("Chip.TLabel",
                     background=C["accent_soft"],
                     foreground=C["accent"],
                     padding=(6, 2),
-                    font=("Segoe UI", 9, "bold"))
+                    font=ui_font(9, "bold"))
     style.configure("Badge.TLabel",
                     background=C["bg_raised"],
                     foreground=C["fg"],
                     padding=(7, 2),
-                    font=("Segoe UI", 9, "bold"))
+                    font=ui_font(9, "bold"))
     style.configure("DangerBadge.TLabel",
                     background=C["danger_soft"],
                     foreground=C["danger"],
                     padding=(7, 2),
-                    font=("Segoe UI", 9, "bold"))
+                    font=ui_font(9, "bold"))
     style.configure("SuccessBadge.TLabel",
                     background=C["success_soft"],
                     foreground=C["success"],
                     padding=(7, 2),
-                    font=("Segoe UI", 9, "bold"))
+                    font=ui_font(9, "bold"))
     style.configure("Toolbar.TFrame",
                     background=C["bg"],
                     borderwidth=0,
@@ -274,7 +293,7 @@ def _configure_styles(style: ttk.Style):
     style.configure("ToolbarLabel.TLabel",
                     background=C["bg_card"],
                     foreground=C["fg_dim"],
-                    font=("Segoe UI", 9, "bold"))
+                    font=ui_font(9, "bold"))
 
     style.configure("TButton",
                     background=C["bg_raised"],
@@ -291,7 +310,7 @@ def _configure_styles(style: ttk.Style):
                     foreground="white",
                     padding=(10, 5),
                     borderwidth=0,
-                    font=("Segoe UI", 10))
+                    font=ui_font(10))
     style.map("Primary.TButton",
               background=[("active", C["accent_hover"]),
                           ("pressed", C["accent_hover"]),
@@ -305,7 +324,7 @@ def _configure_styles(style: ttk.Style):
                     padding=(8, 2),
                     borderwidth=1,
                     bordercolor=C["border"],
-                    font=("Segoe UI", 9))
+                    font=ui_font(9))
     style.map("Compact.TButton",
               background=[("active", C["bg_raised"])],
               foreground=[("active", C["fg"])])
@@ -317,7 +336,7 @@ def _configure_styles(style: ttk.Style):
                     foreground=C["accent"],
                     padding=(6, 1),
                     borderwidth=0,
-                    font=("Segoe UI", 9, "bold"))
+                    font=ui_font(9, "bold"))
     style.map("Chip.TButton",
               background=[("active", C["bg_raised"])],
               foreground=[("active", C["fg"])])
@@ -331,11 +350,11 @@ def _configure_styles(style: ttk.Style):
     style.configure("StatusBar.TLabel",
                     background=C["bg"],
                     foreground=C["fg_dim"],
-                    font=("Segoe UI", 9))
+                    font=ui_font(9))
     style.configure("StatusBarDivider.TLabel",
                     background=C["bg"],
                     foreground=C["border"],
-                    font=("Segoe UI", 9))
+                    font=ui_font(9))
 
     style.configure("DictionaryHeader.TFrame",
                     background=C["bg_panel"],
@@ -367,17 +386,17 @@ def _configure_styles(style: ttk.Style):
     style.configure("MenuBar.TLabel",
                     background=C["bg"],
                     foreground=C["fg"],
-                    font=("Segoe UI", 9))
+                    font=ui_font(9))
     style.configure("MenuBarActive.TLabel",
                     background=C["accent_soft"],
                     foreground=C["fg"],
-                    font=("Segoe UI", 9))
+                    font=ui_font(9))
 
     # Small heading above each group of filter checkboxes.
     style.configure("FilterGroup.TLabel",
                     background=C["bg_panel"],
                     foreground=C["fg_dim"],
-                    font=("Segoe UI", 9, "bold"))
+                    font=ui_font(9, "bold"))
     style.configure("UnifiedBar.TCheckbutton",
                     background=C["bg_panel"],
                     foreground=C["fg"],
@@ -390,40 +409,40 @@ def _configure_styles(style: ttk.Style):
                     background=C["warning_soft"],
                     foreground=C["warning"],
                     padding=(8, 2),
-                    font=("Segoe UI", 9, "bold"))
+                    font=ui_font(9, "bold"))
     style.configure("HeaderTitle.TLabel",
                     background=C["bg_panel"],
                     foreground=C["fg"],
-                    font=("Segoe UI", 14, "bold"))
+                    font=ui_font(14, "bold"))
     style.configure("HeaderSubtle.TLabel",
                     background=C["bg_panel"],
                     foreground=C["fg_dim"],
-                    font=("Segoe UI", 9))
+                    font=ui_font(9))
     style.configure("HeaderChip.TLabel",
                     background=C["bg_raised"],
                     foreground=C["fg"],
                     padding=(6, 2),
-                    font=("Segoe UI", 9))
+                    font=ui_font(9))
     style.configure("HeaderInfo.TLabel",
                     background=C["info_soft"],
                     foreground=C["info"],
                     padding=(6, 2),
-                    font=("Segoe UI", 9, "bold"))
+                    font=ui_font(9, "bold"))
     style.configure("HeaderSuccess.TLabel",
                     background=C["success_soft"],
                     foreground=C["success"],
                     padding=(6, 2),
-                    font=("Segoe UI", 9, "bold"))
+                    font=ui_font(9, "bold"))
     style.configure("HeaderWarning.TLabel",
                     background=C["warning_soft"],
                     foreground=C["warning"],
                     padding=(6, 2),
-                    font=("Segoe UI", 9, "bold"))
+                    font=ui_font(9, "bold"))
     style.configure("HeaderDanger.TLabel",
                     background=C["danger_soft"],
                     foreground=C["danger"],
                     padding=(6, 2),
-                    font=("Segoe UI", 9, "bold"))
+                    font=ui_font(9, "bold"))
 
     # Generic icon button (used for compact icon-only buttons elsewhere).
     style.configure("Icon.TButton",
@@ -556,7 +575,7 @@ def _configure_styles(style: ttk.Style):
                     padding=(8, 6),
                     relief="flat",
                     borderwidth=0,
-                    font=("Segoe UI", 10, "bold"))
+                    font=ui_font(10, "bold"))
     style.map("Treeview.Heading",
               background=[("active", C["bg_raised"])],
               foreground=[("active", C["fg"])])
