@@ -68,3 +68,24 @@ def test_on_a_mac_the_text_font_is_the_systems_own():
             assert (shown["size"], shown["weight"]) == (size, weight)
     finally:
         root.destroy()
+
+
+# --- Entry boxes ------------------------------------------------------------------
+
+@pytest.mark.parametrize("mode", ["dark", "light"])
+def test_entry_box_corners_are_not_the_default_light_grey(mode):
+    # The clam theme leaves out a text box's four corner pixels when it draws
+    # the border, and the box's own background shows there.  Unset, that is
+    # clam's light grey, a pale dot at each corner on a dark panel.
+    try:
+        root = tk.Tk()
+    except tk.TclError:
+        pytest.skip("Tk is not available")
+    try:
+        root.withdraw()
+        theme.apply_steno_theme(root, mode)
+        style = tk.ttk.Style(root)
+        assert style.lookup("TEntry", "background") == theme.C["border"]
+    finally:
+        theme.apply_theme(root, "dark")
+        root.destroy()

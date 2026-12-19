@@ -482,6 +482,11 @@ def _configure_styles(style: ttk.Style):
               relief=[("pressed", "flat"), ("active", "flat")])
 
     style.configure("TEntry",
+                    # clam leaves the border's four corner pixels undrawn and
+                    # this colour shows there; unset it is a light grey that
+                    # dots the corners in dark mode.  The border colour makes
+                    # a plain outline on any background.
+                    background=C["border"],
                     fieldbackground=C["bg_input"],
                     foreground=C["fg"],
                     insertcolor=C["fg"],
