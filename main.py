@@ -4,6 +4,7 @@ from tkinter import ttk, messagebox, filedialog
 
 # UI components
 from ui.theme import apply_steno_theme, apply_theme, set_titlebar_dark, get_mode
+from ui import shortcuts
 from ui.menubar import MenuBar
 from ui.toolbar import Toolbar
 from ui.dictionary_tab import DictionaryTab
@@ -74,9 +75,6 @@ class StenoApp(tk.Tk):
         self.notebook.bind("<<NotebookTabChanged>>", self._on_tab_changed)
         self.protocol("WM_DELETE_WINDOW", self._on_close)
         self._route_quit_requests()
-
-        # Keyboard shortcuts
-        self.bind("<Control-s>", lambda e: self._save_current_dictionary())
 
         # Type-ahead: forward bare keystrokes to the Text search field when no
         # input widget currently has focus.
@@ -252,15 +250,7 @@ class StenoApp(tk.Tk):
         self.menubar.pack(fill=tk.X, side=tk.TOP)
         self.menubar.bind_alt_keys(self)
 
-        # Keyboard accelerators
-        self.bind("<Control-o>", lambda e: self._open_dictionary())
-        self.bind("<Control-n>", lambda e: self._open_add_entry_dialog())
-        self.bind("<Control-e>", lambda e: self._open_edit_entry_dialog())
-        self.bind("<Control-b>", lambda e: self._toggle_bookmark())
-        self.bind("<Control-f>", lambda e: self._open_find_replace())
-        self.bind("<Control-z>", lambda e: self._undo())
-        self.bind("<Control-y>", lambda e: self._redo())
-        self.bind("<Control-Z>", lambda e: self._redo())   # Ctrl+Shift+Z
+        self._bind_shortcuts()
         self.bind("<F3>", lambda e: self._find_next_global())
         self.bind("<Shift-F3>", lambda e: self._find_prev_global())
 
@@ -1049,6 +1039,22 @@ class StenoApp(tk.Tk):
                 except tk.TclError:
                     pass
 
+    def _bind_shortcuts(self):
+        """Ctrl shortcuts, and on a Mac the same with Command."""
+        for key, action in (
+            ("s", self._save_current_dictionary),
+            ("o", self._open_dictionary),
+            ("n", self._open_add_entry_dialog),
+            ("e", self._open_edit_entry_dialog),
+            ("b", self._toggle_bookmark),
+            ("f", self._open_find_replace),
+            ("z", self._undo),
+            ("y", self._redo),
+        ):
+            shortcuts.bind(self, key, lambda e, act=action: act())
+        # Shift with Z: the Mac's usual redo, and Ctrl+Shift+Z on the PC.
+        shortcuts.bind(self, "z", lambda e: self._redo(), shift=True)
+
     def _route_quit_requests(self):
         """
         On a Mac, send a request to quit (Cmd-Q, Quit in the menu or the
@@ -1224,6 +1230,10 @@ class StenoApp(tk.Tk):
         # type-ahead whenever Num Lock was on.  A genuine Alt/Ctrl combo yields
         # an empty or non-printable char, which the isprintable() check rejects.
         if event.state & 0x0004:
+            return None
+        # On a Mac, Command shortcuts (Cmd-S) still carry their letter; bit
+        # 0x8 is Command there.  Only on a Mac: on the PC it is Num Lock.
+        if event.state & shortcuts.COMMAND_STATE and shortcuts.is_mac(self):
             return None
 
         char = event.char

@@ -19,6 +19,7 @@ from logic.metadata_store import (
 )
 from logic.dictionary_writer import write_dictionary
 from logic.undo_stack import UndoStack
+from ui import shortcuts
 from ui.searchbar import SearchBar
 from ui.theme import C
 from ui.tooltip import HoverTooltip, Tooltip
@@ -1019,7 +1020,7 @@ class DictionaryTab(ttk.Frame):
         self.sheet.MT.bind("<Double-Button-1>", self._on_double_click, add="+")
         self.sheet.MT.bind("<Button-3>",        self._on_right_click,  add="+")
         self.sheet.MT.bind("<Return>",          self._on_enter,        add="+")
-        self.sheet.MT.bind("<Control-e>",       self._on_ctrl_e,       add="+")
+        shortcuts.bind(self.sheet.MT, "e", self._on_ctrl_e, add="+")
         self.sheet.MT.bind("<Delete>", lambda e: self.delete_selected(), add="+")
 
         # Tk 9 on the Mac sends trackpad and Magic Mouse scrolling as
