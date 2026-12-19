@@ -11,15 +11,18 @@ Layout:
 
     [open] [save]   |   [add] [edit] [find] [bookmark]   …spacer…   [undo] [redo]
 
-Icons come from the Windows icon font (see theme.icon_font_family), so
-they share one style and follow the theme colours; plain Unicode glyphs
-stand in if that font is missing.
+On the PC the icons come from the Windows icon font (see
+theme.icon_font_family), so they share one style and follow the theme
+colours; plain Unicode glyphs stand in if that font is missing.  A Mac has
+no such font and its emoji do not follow the theme, so there the icons are
+drawn as shapes (ui/toolbar_icons.py).
 """
 import tkinter as tk
 from tkinter import ttk
 
 from ui import shortcuts
 from ui.theme import icon_font_family
+from ui.toolbar_icons import IconButton
 from ui.tooltip import Tooltip
 
 
@@ -49,6 +52,7 @@ class Toolbar(ttk.Frame):
         super().__init__(parent, style="Toolbar.TFrame", padding=(0, 0))
         self.callbacks = callbacks or {}
         self.tooltips = {}
+        self.buttons = {}
         self._build()
 
     def _build(self):
@@ -62,15 +66,20 @@ class Toolbar(ttk.Frame):
     def _add_group(self, definitions, *, side, first=False):
         group = ttk.Frame(self, style="ToolbarGroup.TFrame")
         group.pack(side=side, padx=(0 if first else 0, 0))
+        drawn = shortcuts.is_mac(self)
         use_icon_font = icon_font_family() != "Segoe UI Symbol"
         for i, (glyph, fallback, key, name, shortcut, attr) in enumerate(definitions):
-            btn = ttk.Button(
-                group,
-                text=glyph if use_icon_font else fallback,
-                style="ToolbarIcon.TButton",
-                command=lambda k=key: self._trigger(k),
-                takefocus=False,
-            )
+            if drawn:
+                btn = IconButton(group, key, command=lambda k=key: self._trigger(k))
+            else:
+                btn = ttk.Button(
+                    group,
+                    text=glyph if use_icon_font else fallback,
+                    style="ToolbarIcon.TButton",
+                    command=lambda k=key: self._trigger(k),
+                    takefocus=False,
+                )
+            self.buttons[key] = btn
             btn.pack(side=tk.LEFT, padx=(0 if i == 0 else 1, 0))
             keys = (shortcuts.redo_label(self) if shortcut is REDO
                     else shortcuts.label(self, shortcut))
