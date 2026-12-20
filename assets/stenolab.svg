@@ -1,9 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
-  <!-- StenoLab's icon: a dictionary open at an entry.  The left page shows a
-       chord on one hand's steno keys (S, TKPWHR, * and the A O thumb keys),
-       the right page the word it writes.  This is the Mac version, on the
-       Mac's icon grid (an 824 px tile with a soft shadow); assets/build_icons.py
-       makes the PC and iPad versions from it, then every icon file. -->
+  <!-- StenoLab's icon: a dictionary open at a steno keyboard.  The left page
+       has the left hand's keys (S, TKPWHR, * and the A O thumb keys), the
+       right page the right hand's (FRPBLGTSDZ and E U), with a chord lit.
+       This is the Mac version, on the Mac's icon grid (an 824 px tile with a
+       soft shadow); assets/build_icons.py makes the PC and iPad versions
+       from it, then every icon file. -->
   <defs>
     <linearGradient id="tile-fill" x1="0" y1="0" x2="0" y2="1">
       <stop offset="0" stop-color="#2b3440"/><stop offset="1" stop-color="#14181e"/>
@@ -20,19 +21,27 @@
     <path d="M512,300 C430,250 310,246 206,276 L206,716 C310,688 430,692 512,740 Z" fill="#ffffff"/>
     <path d="M512,300 C594,250 714,246 818,276 L818,716 C714,688 594,692 512,740 Z" fill="#f1efe8"/>
     <path d="M512,300 L512,740" stroke="#14181e" stroke-width="5" opacity="0.18"/>
-    <rect x="236.0" y="366.0" width="40.0" height="202.0" rx="8.8" fill="#35bdb4"/>
-    <rect x="286.0" y="366.0" width="40.0" height="96.0" rx="8.8" fill="#c9d3dc"/>
-    <rect x="286.0" y="472.0" width="40.0" height="96.0" rx="8.8" fill="#35bdb4"/>
-    <rect x="336.0" y="366.0" width="40.0" height="96.0" rx="8.8" fill="#35bdb4"/>
-    <rect x="336.0" y="472.0" width="40.0" height="96.0" rx="8.8" fill="#c9d3dc"/>
-    <rect x="386.0" y="366.0" width="40.0" height="96.0" rx="8.8" fill="#c9d3dc"/>
-    <rect x="386.0" y="472.0" width="40.0" height="96.0" rx="8.8" fill="#35bdb4"/>
-    <rect x="436.0" y="366.0" width="40.0" height="202.0" rx="8.8" fill="#35bdb4"/>
-    <rect x="336.0" y="590.0" width="40.0" height="76.8" rx="18.0" fill="#35bdb4"/>
-    <rect x="386.0" y="590.0" width="40.0" height="76.8" rx="18.0" fill="#c9d3dc"/>
-    <g fill="#35bdb4"><rect x="568" y="380" width="200" height="34" rx="17"/></g>
-    <g fill="#b8c2cc"><rect x="568" y="452" width="176" height="22" rx="11"/>
-    <rect x="568" y="502" width="196" height="22" rx="11"/><rect x="568" y="552" width="150" height="22" rx="11"/>
-    <rect x="568" y="602" width="184" height="22" rx="11"/></g>
+    <rect x="232" y="360" width="42" height="207" rx="9" fill="#35bdb4"/>
+    <rect x="285" y="360" width="42" height="98" rx="9" fill="#c9d3dc"/>
+    <rect x="285" y="469" width="42" height="98" rx="9" fill="#35bdb4"/>
+    <rect x="338" y="360" width="42" height="98" rx="9" fill="#c9d3dc"/>
+    <rect x="338" y="469" width="42" height="98" rx="9" fill="#c9d3dc"/>
+    <rect x="391" y="360" width="42" height="98" rx="9" fill="#35bdb4"/>
+    <rect x="391" y="469" width="42" height="98" rx="9" fill="#c9d3dc"/>
+    <rect x="444" y="360" width="42" height="207" rx="9" fill="#35bdb4"/>
+    <rect x="538" y="360" width="42" height="98" rx="9" fill="#c9d3dc"/>
+    <rect x="538" y="469" width="42" height="98" rx="9" fill="#35bdb4"/>
+    <rect x="591" y="360" width="42" height="98" rx="9" fill="#35bdb4"/>
+    <rect x="591" y="469" width="42" height="98" rx="9" fill="#c9d3dc"/>
+    <rect x="644" y="360" width="42" height="98" rx="9" fill="#c9d3dc"/>
+    <rect x="644" y="469" width="42" height="98" rx="9" fill="#35bdb4"/>
+    <rect x="697" y="360" width="42" height="98" rx="9" fill="#35bdb4"/>
+    <rect x="697" y="469" width="42" height="98" rx="9" fill="#c9d3dc"/>
+    <rect x="750" y="360" width="42" height="98" rx="9" fill="#c9d3dc"/>
+    <rect x="750" y="469" width="42" height="98" rx="9" fill="#c9d3dc"/>
+    <rect x="338" y="591" width="42" height="78" rx="20" fill="#35bdb4"/>
+    <rect x="391" y="591" width="42" height="78" rx="20" fill="#c9d3dc"/>
+    <rect x="538" y="591" width="42" height="78" rx="20" fill="#35bdb4"/>
+    <rect x="591" y="591" width="42" height="78" rx="20" fill="#c9d3dc"/>
   </g>
 </svg>
