@@ -1,36 +1,38 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
-  <rect width="1024" height="1024" fill="#0A1F52"/>
-  <!-- cover -->
-  <path d="M70,222 L70,788 C250,764 420,780 512,842 C604,780 774,764 954,788 L954,222 Z" fill="#1EC8F5"/>
-  <!-- pages -->
-  <path d="M512,258 C430,198 270,180 96,200 L96,760 C270,740 430,756 512,816 Z" fill="#FFFFFF"/>
-  <path d="M512,258 C594,198 754,180 928,200 L928,760 C754,740 594,756 512,816 Z" fill="#FFFFFF"/>
-  <!-- page edges and spine -->
-  <path d="M114,746 C276,726 432,742 512,800 C592,742 748,726 910,746" fill="none" stroke="#0A1F52" stroke-width="6" stroke-linecap="round" opacity="0.3"/>
-  <path d="M512,258 L512,816" stroke="#0A1F52" stroke-width="6" opacity="0.3"/>
-  <!-- steno keys -->
-  <g stroke="#0A1F52" stroke-width="8">
-    <rect x="128" y="330" width="62" height="220" rx="12" fill="#1EC8F5"/>
-    <rect x="201" y="330" width="62" height="105" rx="12" fill="#1EC8F5"/>
-    <rect x="201" y="445" width="62" height="105" rx="12" fill="#1EC8F5"/>
-    <rect x="274" y="330" width="62" height="105" rx="12" fill="#1EC8F5"/>
-    <rect x="274" y="445" width="62" height="105" rx="12" fill="#1EC8F5"/>
-    <rect x="347" y="330" width="62" height="105" rx="12" fill="#1EC8F5"/>
-    <rect x="347" y="445" width="62" height="105" rx="12" fill="#1EC8F5"/>
-    <rect x="420" y="330" width="62" height="220" rx="12" fill="#1EC8F5"/>
-    <rect x="542" y="330" width="62" height="105" rx="12" fill="#1EC8F5"/>
-    <rect x="542" y="445" width="62" height="105" rx="12" fill="#1EC8F5"/>
-    <rect x="615" y="330" width="62" height="105" rx="12" fill="#1EC8F5"/>
-    <rect x="615" y="445" width="62" height="105" rx="12" fill="#1EC8F5"/>
-    <rect x="688" y="330" width="62" height="105" rx="12" fill="#1EC8F5"/>
-    <rect x="688" y="445" width="62" height="105" rx="12" fill="#1EC8F5"/>
-    <rect x="761" y="330" width="62" height="105" rx="12" fill="#1EC8F5"/>
-    <rect x="761" y="445" width="62" height="105" rx="12" fill="#1EC8F5"/>
-    <rect x="834" y="330" width="62" height="105" rx="12" fill="#1EC8F5"/>
-    <rect x="834" y="445" width="62" height="105" rx="12" fill="#1EC8F5"/>
-    <rect x="347" y="588" width="62" height="78" rx="30" fill="#0A1F52"/>
-    <rect x="420" y="588" width="62" height="78" rx="30" fill="#0A1F52"/>
-    <rect x="542" y="588" width="62" height="78" rx="30" fill="#0A1F52"/>
-    <rect x="615" y="588" width="62" height="78" rx="30" fill="#0A1F52"/>
+  <!-- StenoLab's icon: a dictionary open at an entry.  The left page shows a
+       chord on one hand's steno keys (S, TKPWHR, * and the A O thumb keys),
+       the right page the word it writes.  This is the Mac version, on the
+       Mac's icon grid (an 824 px tile with a soft shadow); assets/build_icons.py
+       makes the PC and iPad versions from it, then every icon file. -->
+  <defs>
+    <linearGradient id="tile-fill" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2b3440"/><stop offset="1" stop-color="#14181e"/>
+    </linearGradient>
+  </defs>
+  <g id="shadow" fill="#000">
+    <rect x="96" y="112" width="832" height="832" rx="196" opacity="0.06"/>
+    <rect x="98" y="108" width="828" height="828" rx="192" opacity="0.08"/>
+    <rect x="100" y="104" width="824" height="824" rx="188" opacity="0.10"/>
+  </g>
+  <rect id="tile" x="100" y="100" width="824" height="824" rx="188" fill="url(#tile-fill)"/>
+  <g id="art">
+    <path d="M190,300 C300,268 430,272 512,320 C594,272 724,268 834,300 L834,742 C724,712 594,716 512,764 C430,716 300,712 190,742 Z" fill="#35bdb4"/>
+    <path d="M512,300 C430,250 310,246 206,276 L206,716 C310,688 430,692 512,740 Z" fill="#ffffff"/>
+    <path d="M512,300 C594,250 714,246 818,276 L818,716 C714,688 594,692 512,740 Z" fill="#f1efe8"/>
+    <path d="M512,300 L512,740" stroke="#14181e" stroke-width="5" opacity="0.18"/>
+    <rect x="236.0" y="366.0" width="40.0" height="202.0" rx="8.8" fill="#35bdb4"/>
+    <rect x="286.0" y="366.0" width="40.0" height="96.0" rx="8.8" fill="#c9d3dc"/>
+    <rect x="286.0" y="472.0" width="40.0" height="96.0" rx="8.8" fill="#35bdb4"/>
+    <rect x="336.0" y="366.0" width="40.0" height="96.0" rx="8.8" fill="#35bdb4"/>
+    <rect x="336.0" y="472.0" width="40.0" height="96.0" rx="8.8" fill="#c9d3dc"/>
+    <rect x="386.0" y="366.0" width="40.0" height="96.0" rx="8.8" fill="#c9d3dc"/>
+    <rect x="386.0" y="472.0" width="40.0" height="96.0" rx="8.8" fill="#35bdb4"/>
+    <rect x="436.0" y="366.0" width="40.0" height="202.0" rx="8.8" fill="#35bdb4"/>
+    <rect x="336.0" y="590.0" width="40.0" height="76.8" rx="18.0" fill="#35bdb4"/>
+    <rect x="386.0" y="590.0" width="40.0" height="76.8" rx="18.0" fill="#c9d3dc"/>
+    <g fill="#35bdb4"><rect x="568" y="380" width="200" height="34" rx="17"/></g>
+    <g fill="#b8c2cc"><rect x="568" y="452" width="176" height="22" rx="11"/>
+    <rect x="568" y="502" width="196" height="22" rx="11"/><rect x="568" y="552" width="150" height="22" rx="11"/>
+    <rect x="568" y="602" width="184" height="22" rx="11"/></g>
   </g>
 </svg>

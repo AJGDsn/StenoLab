@@ -102,9 +102,14 @@ class StenoApp(tk.Tk):
             pass
 
     def _apply_window_icon(self):
-        """Use the bundled book icon for the window/taskbar when available."""
+        """Use the bundled book icon for the window/taskbar when available.
+
+        On a Mac this picture becomes the Dock icon while StenoLab runs, so
+        it is the Mac version, with the margin and shadow the Dock expects.
+        """
         asset_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "assets")
-        png_path = os.path.join(asset_dir, "stenolab.png")
+        png_name = "stenolab-mac.png" if shortcuts.is_mac(self) else "stenolab.png"
+        png_path = os.path.join(asset_dir, png_name)
         ico_path = os.path.join(asset_dir, "stenolab.ico")
         try:
             if os.path.exists(png_path):

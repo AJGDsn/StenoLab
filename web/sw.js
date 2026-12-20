@@ -3,7 +3,7 @@
 // when online (so a new release loads whole, never part old and part new)
 // and kept in the cache for when there is no connection.  Dictionaries
 // live in IndexedDB, not here.
-const CACHE = "stenolab-viewer-v2";
+const CACHE = "stenolab-viewer-v3";
 const APP_FILES = [
   "./", "index.html", "style.css", "app.js", "rtf.js",
   "manifest.webmanifest", "icon-180.png", "icon-192.png", "icon-512.png",
